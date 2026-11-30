@@ -82,7 +82,7 @@ export class JamiService {
     let successUrl =
       params.returnUrl ||
       process.env.JAMI_RETURN_URL ||
-      "https://my-fellow-api.onrender.com/api/payments/success";
+      "https://my-fellow-api.app.aletcloud.com/api/payments/success";
 
     if (!successUrl.includes("{CHECKOUT_ID}")) {
       const sep = successUrl.includes("?") ? "&" : "?";

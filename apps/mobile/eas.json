@@ -10,7 +10,7 @@
       "distribution": "internal",
       "channel": "development",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://my-fellow-api.onrender.com/api",
+        "EXPO_PUBLIC_API_URL": "https://my-fellow-api.app.aletcloud.com/api",
         "EXPO_PUBLIC_TELEGRAM_URL": "https://t.me/I4U_TEAM_bot",
         "EXPO_PUBLIC_TELEGRAM_LABEL": "4 Kilo Fellowship Telegram"
       }
@@ -20,7 +20,7 @@
       "distribution": "internal",
       "channel": "preview",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://my-fellow-api.onrender.com/api",
+        "EXPO_PUBLIC_API_URL": "https://my-fellow-api.app.aletcloud.com/api",
         "EXPO_PUBLIC_TELEGRAM_URL": "https://t.me/I4U_TEAM_bot",
         "EXPO_PUBLIC_TELEGRAM_LABEL": "4 Kilo Fellowship Telegram"
       },
@@ -32,7 +32,7 @@
       "bun": "1.4.4",
       "channel": "production",
       "env": {
-        "EXPO_PUBLIC_API_URL": "https://my-fellow-api.onrender.com/api",
+        "EXPO_PUBLIC_API_URL": "https://my-fellow-api.app.aletcloud.com/api",
         "EXPO_PUBLIC_TELEGRAM_URL": "https://t.me/I4U_TEAM_bot",
         "EXPO_PUBLIC_TELEGRAM_LABEL": "4 Kilo Fellowship Telegram"
       },

@@ -2,7 +2,7 @@
  * Single source of truth for the upstream REST API base URL used by
  * Next.js server route handlers and server utilities.
  */
-const DEFAULT_API_URL = "https://my-fellow-api.onrender.com/api";
+const DEFAULT_API_URL = "https://my-fellow-api.app.aletcloud.com/api";
 
 export function getBackendApiUrl(): string {
   const raw =

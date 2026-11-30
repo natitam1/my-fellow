@@ -173,7 +173,7 @@ const reactNativeFetchAdapter = async (
   const base = (
     config.baseURL ||
     API_URL ||
-    "https://my-fellow-api.onrender.com/api"
+    "https://my-fellow-api.app.aletcloud.com/api"
   ).replace(/\/$/, "");
   const url = config.url?.startsWith("http")
     ? config.url
@@ -279,7 +279,7 @@ export async function uploadFormData<T>(
   const base = (
     api.defaults.baseURL ||
     API_URL ||
-    "https://my-fellow-api.onrender.com/api"
+    "https://my-fellow-api.app.aletcloud.com/api"
   ).replace(/\/$/, "");
   const url = endpoint.startsWith("http")
     ? endpoint

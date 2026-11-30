@@ -35,7 +35,7 @@ const trustedOrigins = Array.from(
     "http://localhost:8081",
     "http://localhost:19000",
     "http://localhost:19006",
-    "https://my-fellow-api.onrender.com",
+    "https://my-fellow-api.app.aletcloud.com",
     "https://*.primeuat.app",
     "https://fellow.primeuat.app",
     ...(process.env.API_URL ? [process.env.API_URL.trim()] : []),
@@ -62,7 +62,7 @@ export const auth = betterAuth({
   baseURL:
     process.env.API_URL ||
     (isProd
-      ? "https://my-fellow-api.onrender.com"
+      ? "https://my-fellow-api.app.aletcloud.com"
       : "http://localhost:3000"),
   basePath: "/api/auth",
   emailAndPassword: {

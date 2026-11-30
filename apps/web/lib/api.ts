@@ -2,7 +2,7 @@ import axios from "axios";
 import { getToken, setToken, removeToken } from "./auth";
 
 export const API_BASE_URL: string = (
-  process.env.NEXT_PUBLIC_API_URL || "https://my-fellow-api.onrender.com/api"
+  process.env.NEXT_PUBLIC_API_URL || "https://my-fellow-api.app.aletcloud.com/api"
 ).replace(/\/+$/, "");
 
 const api = axios.create({
