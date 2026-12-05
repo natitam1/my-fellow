@@ -3,6 +3,7 @@ import app from "./app.js";
 import mongoose from "mongoose";
 
 import { mongoClient } from "./utils/mongodb.js";
+import { runOneTimeMongoMigration } from "./utils/mongoMigration.js";
 import { sweepExpiredEvents } from "./utils/cron.js";
 import {
   ensureDefaultActors,
@@ -10,10 +11,10 @@ import {
 } from "./modules/actors/actor.service.js";
 
 const PORT: number = Number(process.env.PORT) || 4000;
-const MONGO_URI = process.env.MONGO_URI;
+const MONGO_URI = process.env.MONGO_URI || process.env.MONGODB_URI;
 
 if (!MONGO_URI) {
-  throw new Error("MONGO_URI is not defined in environment variables");
+  throw new Error("MONGO_URI or MONGODB_URI is not defined in environment variables");
 }
 
 process.on("unhandledRejection", (reason: unknown) => {
@@ -35,6 +36,9 @@ Promise.all([
 ])
   .then(async () => {
     console.log("MongoDB (Mongoose & MongoClient) connected successfully");
+
+    // Optional one-time idempotent migration when MIGRATE_FROM_MONGO_URI is set
+    await runOneTimeMongoMigration(mongoClient, MONGO_URI);
 
     // Perform initial sweep of expired events immediately on server start
     await sweepExpiredEvents().catch((e) =>
