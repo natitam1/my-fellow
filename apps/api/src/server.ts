@@ -2,7 +2,7 @@ import "dotenv/config";
 import app from "./app.js";
 import mongoose from "mongoose";
 
-import { mongoClient } from "./utils/mongodb.js";
+import { mongoClient, RESOLVED_MONGO_URI } from "./utils/mongodb.js";
 import { runOneTimeMongoMigration } from "./utils/mongoMigration.js";
 import { sweepExpiredEvents } from "./utils/cron.js";
 import {
@@ -11,11 +11,7 @@ import {
 } from "./modules/actors/actor.service.js";
 
 const PORT: number = Number(process.env.PORT) || 4000;
-const MONGO_URI = process.env.MONGODB_URI || process.env.MONGO_URI;
-
-if (!MONGO_URI) {
-  throw new Error("MONGO_URI or MONGODB_URI is not defined in environment variables");
-}
+const MONGO_URI = RESOLVED_MONGO_URI;
 
 process.on("unhandledRejection", (reason: unknown) => {
   console.error("[Server] Unhandled promise rejection:", reason);
