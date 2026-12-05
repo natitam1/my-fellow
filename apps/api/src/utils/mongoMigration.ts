@@ -9,12 +9,34 @@ export async function runOneTimeMongoMigration(
   targetClient: MongoClient,
   targetUri: string,
 ): Promise<void> {
-  const sourceUri = process.env.MIGRATE_FROM_MONGO_URI?.trim();
+  const explicitSource = process.env.MIGRATE_FROM_MONGO_URI?.trim();
+  const legacySource =
+    process.env.MONGODB_URI &&
+    process.env.MONGO_URI &&
+    process.env.MONGO_URI.trim() !== process.env.MONGODB_URI.trim()
+      ? process.env.MONGO_URI.trim()
+      : "";
+  const sourceUri = explicitSource || legacySource;
   if (!sourceUri || sourceUri === targetUri) {
     return;
   }
 
-  console.log("[MongoMigration] MIGRATE_FROM_MONGO_URI detected. Starting idempotent migration...");
+  const targetDb = targetClient.db();
+  const existingUsers = await targetDb
+    .collection("users")
+    .countDocuments()
+    .catch(() => 0);
+
+  if (existingUsers > 0 && process.env.FORCE_MONGO_MIGRATION !== "true") {
+    console.log(
+      `[MongoMigration] Target DB already populated (users=${existingUsers}); skipping migration.`,
+    );
+    return;
+  }
+
+  console.log(
+    "[MongoMigration] Starting idempotent one-time migration into AletCloud MongoDB...",
+  );
   const sourceClient = new MongoClient(sourceUri, {
     serverSelectionTimeoutMS: 15000,
   });
@@ -22,7 +44,6 @@ export async function runOneTimeMongoMigration(
   try {
     await sourceClient.connect();
     const sourceDb = sourceClient.db();
-    const targetDb = targetClient.db();
 
     const collections = await sourceDb
       .listCollections({}, { nameOnly: true })
