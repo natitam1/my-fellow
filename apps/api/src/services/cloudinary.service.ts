@@ -1,5 +1,161 @@
 import cloudinary from "cloudinary";
 import { Readable } from "stream";
+import { randomUUID } from "crypto";
+import {
+  DeleteObjectCommand,
+  PutObjectCommand,
+  S3Client,
+} from "@aws-sdk/client-s3";
+
+// ============================================================================
+// AletCloud S3 Object Storage (Primary) with Cloudinary Fallback
+// ============================================================================
+const isS3Configured = (): boolean =>
+  Boolean(
+    process.env.S3_BUCKET &&
+      process.env.AWS_ACCESS_KEY_ID &&
+      process.env.AWS_SECRET_ACCESS_KEY,
+  );
+
+let s3ClientInstance: S3Client | null = null;
+
+function getS3Config() {
+  const bucket = process.env.S3_BUCKET || "";
+  const endpoint = (
+    process.env.S3_ENDPOINT ||
+    process.env.AWS_ENDPOINT_URL_S3 ||
+    "https://s3.aletcloud.com"
+  ).replace(/\/+$/, "");
+  const region =
+    process.env.S3_REGION || process.env.AWS_REGION || "et-addis-1";
+  return { bucket, endpoint, region };
+}
+
+function getS3Client(): S3Client {
+  if (!s3ClientInstance) {
+    const { endpoint, region } = getS3Config();
+    s3ClientInstance = new S3Client({
+      region,
+      endpoint,
+      forcePathStyle: process.env.AWS_S3_FORCE_PATH_STYLE !== "false",
+      credentials: {
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID || "",
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY || "",
+      },
+    });
+  }
+  return s3ClientInstance;
+}
+
+function detectFileType(
+  buffer: Buffer,
+  resourceType: "image" | "video" | "raw" | "auto" = "auto",
+): { ext: string; contentType: string } {
+  if (buffer.length >= 4) {
+    // PNG
+    if (
+      buffer[0] === 0x89 &&
+      buffer[1] === 0x50 &&
+      buffer[2] === 0x4e &&
+      buffer[3] === 0x47
+    ) {
+      return { ext: "png", contentType: "image/png" };
+    }
+    // JPEG
+    if (buffer[0] === 0xff && buffer[1] === 0xd8 && buffer[2] === 0xff) {
+      return { ext: "jpg", contentType: "image/jpeg" };
+    }
+    // GIF
+    if (
+      buffer[0] === 0x47 &&
+      buffer[1] === 0x49 &&
+      buffer[2] === 0x46 &&
+      buffer[3] === 0x38
+    ) {
+      return { ext: "gif", contentType: "image/gif" };
+    }
+    // WEBP (RIFF....WEBP)
+    if (
+      buffer.length >= 12 &&
+      buffer.subarray(0, 4).toString("ascii") === "RIFF" &&
+      buffer.subarray(8, 12).toString("ascii") === "WEBP"
+    ) {
+      return { ext: "webp", contentType: "image/webp" };
+    }
+    // PDF
+    if (buffer.subarray(0, 4).toString("ascii") === "%PDF") {
+      return { ext: "pdf", contentType: "application/pdf" };
+    }
+    // MP4 / M4A (ftyp at offset 4)
+    if (
+      buffer.length >= 8 &&
+      buffer.subarray(4, 8).toString("ascii") === "ftyp"
+    ) {
+      return resourceType === "video"
+        ? { ext: "mp4", contentType: "video/mp4" }
+        : { ext: "m4a", contentType: "audio/mp4" };
+    }
+    // MP3 (ID3 or frame sync)
+    if (
+      buffer.subarray(0, 3).toString("ascii") === "ID3" ||
+      (buffer[0] === 0xff && (buffer[1] & 0xe0) === 0xe0)
+    ) {
+      return { ext: "mp3", contentType: "audio/mpeg" };
+    }
+  }
+
+  if (resourceType === "image") {
+    return { ext: "jpg", contentType: "image/jpeg" };
+  }
+  if (resourceType === "video") {
+    return { ext: "mp4", contentType: "video/mp4" };
+  }
+  return { ext: "bin", contentType: "application/octet-stream" };
+}
+
+async function uploadBufferToS3(
+  fileBuffer: Buffer,
+  options: UploadOptions = {},
+): Promise<CloudinaryUploadResponse> {
+  const { bucket, endpoint } = getS3Config();
+  const folder = (options.folder || "media").replace(/^\/+|\/+$/g, "");
+  const { ext, contentType } = detectFileType(
+    fileBuffer,
+    options.resource_type || "auto",
+  );
+  const rawName = options.public_id
+    ? options.public_id.replace(/^\/+|\/+$/g, "")
+    : randomUUID();
+  const key = rawName.includes(".")
+    ? `${folder}/${rawName}`
+    : `${folder}/${rawName}.${ext}`;
+
+  await getS3Client().send(
+    new PutObjectCommand({
+      Bucket: bucket,
+      Key: key,
+      Body: fileBuffer,
+      ContentType: contentType,
+      CacheControl: "public, max-age=31536000, immutable",
+    }),
+  );
+
+  const publicUrl = `${endpoint}/${bucket}/${key}`;
+  return {
+    secure_url: publicUrl,
+    public_id: key,
+    format: ext,
+    width: 0,
+    height: 0,
+    bytes: fileBuffer.length,
+    variants: {
+      original: publicUrl,
+      sm: publicUrl,
+      md: publicUrl,
+      lg: publicUrl,
+    },
+  };
+}
 
 // Configure Cloudinary supporting either CLOUDINARY_URL or individual credentials
 const cloudName = process.env.CLOUDINARY_CLOUD_NAME || "";
@@ -136,6 +292,13 @@ export const uploadImageToCloudinary = async (
   options: UploadOptions = {},
 ): Promise<CloudinaryUploadResponse> => {
   try {
+    if (isS3Configured()) {
+      return await uploadBufferToS3(fileBuffer, {
+        ...options,
+        resource_type: options.resource_type || "image",
+      });
+    }
+
     const isConfigured =
       Boolean(process.env.CLOUDINARY_URL) ||
       (Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
@@ -231,6 +394,10 @@ export const uploadFileToCloudinary = async (
   options: UploadOptions = {},
 ): Promise<CloudinaryUploadResponse> => {
   try {
+    if (isS3Configured()) {
+      return await uploadBufferToS3(fileBuffer, options);
+    }
+
     const isConfigured =
       Boolean(process.env.CLOUDINARY_URL) ||
       (Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
@@ -289,6 +456,17 @@ export const deleteImageFromCloudinary = async (
   resourceType: "image" | "video" | "raw" = "image",
 ): Promise<void> => {
   try {
+    if (isS3Configured()) {
+      const { bucket } = getS3Config();
+      await getS3Client().send(
+        new DeleteObjectCommand({
+          Bucket: bucket,
+          Key: publicId.replace(/^\/+/, ""),
+        }),
+      );
+      return;
+    }
+
     const isConfigured =
       Boolean(process.env.CLOUDINARY_URL) ||
       (Boolean(process.env.CLOUDINARY_CLOUD_NAME) &&
@@ -326,6 +504,12 @@ export const getVideoThumbnailUrl = (publicId: string): string => {
  */
 export const extractPublicIdFromUrl = (url: string): string | null => {
   try {
+    // AletCloud S3 URL: https://s3.aletcloud.com/<bucket>/<key>
+    const { bucket } = getS3Config();
+    if (bucket && url.includes(`/${bucket}/`)) {
+      const idx = url.indexOf(`/${bucket}/`);
+      return url.slice(idx + bucket.length + 2).split("?")[0] || null;
+    }
     // Matches /v<digits>/<public_id>.<extension>
     const match = url.match(/\/v\d+\/(.+)\.([a-zA-Z0-9]+)$/i);
     return match ? match[1] : null;
