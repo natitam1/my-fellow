@@ -21,6 +21,35 @@ export class LocationController {
       }
     });
 
+    if (data.coordinates && typeof data.coordinates === "object") {
+      if (
+        data.coordinates.latitude === undefined &&
+        data.coordinates.lat !== undefined
+      ) {
+        data.coordinates.latitude = data.coordinates.lat;
+      }
+      if (
+        data.coordinates.longitude === undefined &&
+        data.coordinates.lng !== undefined
+      ) {
+        data.coordinates.longitude = data.coordinates.lng;
+      }
+    }
+
+    const rawUrl =
+      typeof data.googleMapsUrl === "string" ? data.googleMapsUrl.trim() : "";
+    if (!rawUrl) {
+      const lat = data.coordinates?.latitude;
+      const lng = data.coordinates?.longitude;
+      if (lat !== undefined && lng !== undefined) {
+        data.googleMapsUrl = `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`;
+      }
+    } else if (!/^https?:\/\//i.test(rawUrl)) {
+      data.googleMapsUrl = `https://${rawUrl}`;
+    } else {
+      data.googleMapsUrl = rawUrl;
+    }
+
     return data;
   }
 

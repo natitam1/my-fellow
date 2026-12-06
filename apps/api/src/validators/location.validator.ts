@@ -12,7 +12,11 @@ export const locationBaseSchema = z.object({
   serviceTimes: z
     .array(z.string())
     .min(1, "At least one service time is required"),
-  googleMapsUrl: z.string().url("Invalid Google Maps URL"),
+  googleMapsUrl: z
+    .string()
+    .url("Invalid Google Maps URL")
+    .optional()
+    .or(z.literal("")),
   image: z.string().optional(),
 });
 
