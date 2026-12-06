@@ -26,6 +26,7 @@ interface PaymentState {
   totalGivingsAmount: number;
   isLoadingGivings: boolean;
   fetchMyGivings: () => Promise<void>;
+  clearPayments: () => void;
 }
 
 export const usePaymentStore = create<PaymentState>()(
@@ -60,6 +61,13 @@ export const usePaymentStore = create<PaymentState>()(
           set({ isLoadingGivings: false });
         }
       },
+      clearPayments: () =>
+        set({
+          txRef: null,
+          myGivings: [],
+          totalGivingsAmount: 0,
+          isLoadingGivings: false,
+        }),
     }),
     {
       name: "payment-storage",

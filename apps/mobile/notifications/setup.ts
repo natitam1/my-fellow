@@ -1,3 +1,4 @@
+import Constants, { ExecutionEnvironment } from "expo-constants";
 import { Platform } from "react-native";
 import * as Notifications from "expo-notifications";
 import * as TaskManager from "expo-task-manager";
@@ -44,6 +45,13 @@ try {
 }
 
 export async function setupNotifications(): Promise<void> {
+  if (
+    Platform.OS === "android" &&
+    (Constants.appOwnership === "expo" ||
+      Constants.executionEnvironment === ExecutionEnvironment.StoreClient)
+  ) {
+    return;
+  }
   try {
     if (Platform.OS === "android") {
       // Must be created BEFORE requesting permissions on Android 13+

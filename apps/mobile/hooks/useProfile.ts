@@ -113,14 +113,14 @@ export function resolveProfileSeed(
     fullName: isOfficial ? "Fellow" : isTeam ? teamDisplayName : displayName,
     handle: isOfficial ? "@fellow" : isTeam ? `@${cleanId}` : handle,
     avatar:
-      seed.avatar ||
-      (isOfficial
-        ? require("@/assets/images/app-icon.png")
-        : isTeam
-        ? teamAvatar
-        : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"),
+      isOfficial
+        ? require("@/assets/images/logo-primary.png")
+        : seed.avatar ||
+          (isTeam
+            ? teamAvatar
+            : "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80"),
     banner: isOfficial
-      ? "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80"
+      ? null
       : isTeam
       ? teamAvatar
       : null,
@@ -136,11 +136,11 @@ export function resolveProfileSeed(
       : (seed.department || "Addis Ababa University"),
     academicYear: isOfficial || isTeam ? "AAU ECSF" : "",
     bio: isOfficial
-      ? "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF)..."
+      ? "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF)."
       : isTeam
       ? teamBio
       : "",
-    streakDays: isOfficial ? 142 : isTeam ? 45 : 0,
+    streakDays: isOfficial ? 0 : isTeam ? 45 : 0,
     followersCount: isOfficial ? 1240 : isTeam ? teamFollowers : 0,
     followingCount: isOfficial ? 38 : isTeam ? teamFollowing : 0,
     postsCount: isOfficial ? 56 : isTeam ? 24 : 0,

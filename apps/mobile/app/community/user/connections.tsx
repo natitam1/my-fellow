@@ -1,3 +1,4 @@
+import { ProfileSkeleton } from "@/components/profile/ProfileSkeleton";
 import { NativeBackButton } from "@/components/ui/NativeBackButton";
 import { PRIMARY } from "@/constants/colors";
 import { useTheme } from "@/context/ThemeContext";
@@ -11,7 +12,6 @@ import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect, useMemo, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
   Platform,
   Pressable,
@@ -222,8 +222,8 @@ export default function UserConnectionsScreen() {
         showsVerticalScrollIndicator={false}
         ListEmptyComponent={
           loading ? (
-            <View style={{ paddingVertical: 48, alignItems: "center" }}>
-              <ActivityIndicator size="small" color={PRIMARY} />
+            <View style={{ paddingTop: 8 }}>
+              <ProfileSkeleton variant="posts" isDark={isDark} />
             </View>
           ) : (
             <View style={styles.emptyContainer}>

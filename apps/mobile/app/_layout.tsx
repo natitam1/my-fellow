@@ -61,99 +61,62 @@ const renderCustomToast = (
   props: any,
   type: "success" | "error" | "warning" | "info"
 ) => {
-  const stylesMap = {
-    success: {
-      bg: "#f0fdf4",
-      border: "#bbf7d0",
-      icon: "checkmark-circle" as const,
-      iconColor: "#16a34a",
-      titleColor: "#14532d",
-      textColor: "#166534",
-    },
-    error: {
-      bg: "#fef2f2",
-      border: "#fecaca",
-      icon: "close-circle" as const,
-      iconColor: "#dc2626",
-      titleColor: "#7f1d1d",
-      textColor: "#991b1b",
-    },
-    warning: {
-      bg: "#fffbeb",
-      border: "#fef3c7",
-      icon: "alert-circle" as const,
-      iconColor: "#d97706",
-      titleColor: "#78350f",
-      textColor: "#92400e",
-    },
-    info: {
-      bg: "#eff6ff",
-      border: "#bfdbfe",
-      icon: "information-circle" as const,
-      iconColor: "#2563eb",
-      titleColor: "#1e3a8a",
-      textColor: "#1e40af",
-    },
+  const iconMap = {
+    success: { icon: "checkmark-circle" as const, color: "#22c55e" },
+    error: { icon: "close-circle" as const, color: "#ef4444" },
+    warning: { icon: "alert-circle" as const, color: "#f59e0b" },
+    info: { icon: "information-circle" as const, color: "#38bdf8" },
   };
 
-  const style = stylesMap[type];
+  const { icon, color } = iconMap[type];
 
   return (
     <View
       style={{
-        backgroundColor: style.bg,
-        borderColor: style.border,
-        borderWidth: 1.5,
-        borderRadius: 16,
+        backgroundColor: "rgba(24, 24, 27, 0.94)",
+        borderColor: "rgba(255, 255, 255, 0.1)",
+        borderWidth: 1,
+        borderRadius: 999,
         paddingHorizontal: 16,
-        paddingVertical: 12,
-        width: "92%",
-        marginHorizontal: 16,
+        paddingVertical: 10,
+        maxWidth: "88%",
         flexDirection: "row",
         alignItems: "center",
+        gap: 8,
         shadowColor: "#000",
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.08,
-        shadowRadius: 10,
-        elevation: 4,
+        shadowOpacity: 0.16,
+        shadowRadius: 12,
+        elevation: 6,
       }}
     >
-      <Ionicons
-        name={style.icon}
-        size={28}
-        color={style.iconColor}
-        style={{ marginRight: 12 }}
-      />
-      <View style={{ flex: 1 }}>
+      <Ionicons name={icon} size={18} color={color} />
+      <View style={{ flexShrink: 1 }}>
         <Text
+          numberOfLines={1}
           style={{
-            color: style.titleColor,
-            fontSize: 15,
-            fontWeight: "700",
-            marginBottom: 2,
+            color: "#ffffff",
+            fontSize: 13.5,
+            fontWeight: "600",
+            letterSpacing: -0.1,
           }}
         >
           {props.text1}
         </Text>
         {props.text2 ? (
           <Text
+            numberOfLines={1}
             style={{
-              color: style.textColor,
-              fontSize: 13,
-              fontWeight: "500",
+              color: "#a1a1aa",
+              fontSize: 12,
+              fontWeight: "400",
+              marginTop: 1,
             }}
           >
             {props.text2}
           </Text>
         ) : null}
       </View>
-      <TouchableOpacity
-        onPress={() => Toast.hide()}
-        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
-        style={{ padding: 4, marginLeft: 8 }}
-      >
-        <Ionicons name="close" size={18} color="#6b7280" />
-      </TouchableOpacity>
     </View>
   );
 };

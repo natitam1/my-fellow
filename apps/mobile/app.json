@@ -15,6 +15,7 @@
       "bundleIdentifier": "com.myfellow.app",
       "icon": "./assets/images/app-icon.png",
       "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false,
         "UIBackgroundModes": [
           "audio",
           "remote-notification"
@@ -39,7 +40,7 @@
         "monochromeImage": "./assets/images/adaptive-icon-monochrome.png",
         "backgroundColor": "#FF6719"
       },
-      "softwareKeyboardLayoutMode": "pan"
+      "softwareKeyboardLayoutMode": "resize"
     },
     "web": {},
     "experiments": {
@@ -91,6 +92,7 @@
       "expo-secure-store",
       "expo-sharing",
       "expo-status-bar",
+      "expo-video",
       "expo-web-browser",
       [
         "expo-notifications",
@@ -103,7 +105,7 @@
     ],
     "owner": "arat-kilo-fellowship",
     "runtimeVersion": {
-      "policy": "fingerprint"
+      "policy": "appVersion"
     },
     "updates": {
       "enabled": true,

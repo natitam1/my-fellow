@@ -154,7 +154,7 @@ describe("Notifications Pure Logic Tests", () => {
 
     it("builds confirmation copy listing scheduled offsets", () => {
       const conf = buildConfirmationCopy([30, 5, 0]);
-      expect(conf.title).toBe("Reminder set 🔔");
+      expect(conf.title).toBe("Reminder set");
       expect(conf.body).toContain("30 min before, 5 min before, At start");
     });
   });

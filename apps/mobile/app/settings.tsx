@@ -12,6 +12,7 @@ import {
   MaterialIcons,
 } from "@expo/vector-icons";
 import Constants from "expo-constants";
+import * as FileSystem from "expo-file-system/legacy";
 import { Image as ExpoImage } from "expo-image";
 import { useFocusEffect, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
@@ -144,6 +145,13 @@ export default function SettingsScreen() {
     try {
       await ExpoImage.clearDiskCache();
       await ExpoImage.clearMemoryCache();
+      if (FileSystem.documentDirectory) {
+        const devotionsDir = `${FileSystem.documentDirectory}devotions/`;
+        const info = await FileSystem.getInfoAsync(devotionsDir);
+        if (info.exists) {
+          await FileSystem.deleteAsync(devotionsDir, { idempotent: true });
+        }
+      }
       showInfoModal(
         "Storage Cleared",
         "Image and offline caches were safely cleared. Fresh content will reload automatically.",

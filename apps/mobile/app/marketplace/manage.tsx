@@ -21,7 +21,7 @@ import * as Haptics from "expo-haptics";
 import * as ImagePicker from "expo-image-picker";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
   KeyboardAvoidingView,
@@ -217,6 +217,7 @@ export default function ManageProductScreen() {
   const [populatedId, setPopulatedId] = useState<string | null>(null);
   const loadingInitial = isEditing && isLoadingProduct && !queriedProduct;
   const [submitting, setSubmitting] = useState<boolean>(false);
+  const didSaveRef = useRef<boolean>(false);
   const [deleting, setDeleting] = useState<boolean>(false);
   const [deleteModalVisible, setDeleteModalVisible] = useState<boolean>(false);
 
@@ -237,6 +238,7 @@ export default function ManageProductScreen() {
 
   const hasUnsavedChanges =
     !submitting &&
+    !didSaveRef.current &&
     (title.trim().length > 0 ||
       shortDescription.trim().length > 0 ||
       price.trim().length > 0 ||
@@ -471,14 +473,17 @@ export default function ManageProductScreen() {
           .filter((i) => i.isLocal)
           .forEach((img, idx) => {
             const fileUri = img.uri;
-            const rawName =
+            const rawName = (
               img.fileName ||
               fileUri.split("/").pop() ||
-              `product_${Date.now()}_${idx}.jpg`;
+              `product_${Date.now()}_${idx}.jpg`
+            ).split("?")[0];
             const extMatch = /\.(\w+)$/.exec(rawName);
-            const ext = extMatch ? extMatch[1].toLowerCase() : "jpg";
+            const ext = extMatch ? extMatch[1].toLowerCase() : "jpeg";
+            const normalizedMime =
+              img.mimeType === "image/jpg" ? "image/jpeg" : img.mimeType;
             const fileType =
-              img.mimeType ||
+              normalizedMime ||
               (ext === "png"
                 ? "image/png"
                 : ext === "webp"
@@ -488,7 +493,7 @@ export default function ManageProductScreen() {
                 : "image/jpeg");
             const safeName = rawName.includes(".")
               ? rawName
-              : `${rawName}.${ext}`;
+              : `${rawName}.${ext === "jpg" ? "jpg" : ext}`;
             formData.append("images", {
               uri: fileUri,
               name: safeName,
@@ -520,9 +525,14 @@ export default function ManageProductScreen() {
           () => {},
         );
       }
+      didSaveRef.current = true;
       router.back();
     } catch (err: any) {
-      console.error("Manage product error:", err?.response || err);
+      console.error(
+        "[marketplace/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       const isForbidden = err?.response?.status === 403;
       const serverMessage =
         err?.response?.data?.message ||
@@ -544,7 +554,7 @@ export default function ManageProductScreen() {
           ? "Update Failed"
           : "Create Failed",
         message: clientMessage,
-        type: "info",
+        type: "error",
       });
     } finally {
       setSubmitting(false);

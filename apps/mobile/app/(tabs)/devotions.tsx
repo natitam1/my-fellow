@@ -1,7 +1,6 @@
 import { MainTabHeader, Placeholder } from "@/components";
 import { DevotionWriterModal } from "@/components/DevotionWriterModal";
 import { PRIMARY } from "@/constants";
-import { OFFLINE_DEVOTIONS } from "@/constants/offlineDevotions";
 import { useTheme } from "@/context/ThemeContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { devotionsService } from "@/services/devotionsService";
@@ -587,7 +586,7 @@ export default function Devotions() {
 
   const initialDevotions = useMemo(() => {
     if (devotionsList && devotionsList.length > 0) return devotionsList;
-    return OFFLINE_DEVOTIONS;
+    return [];
   }, [devotionsList]);
 
   const [devotions, setDevotions] = useState<Devotion[]>(initialDevotions);
@@ -1076,36 +1075,7 @@ export default function Devotions() {
             </View>
           )}
 
-          {/* 4. ALL DEVOTIONS (Full Vertical Feed) */}
-          {devotions.length > 0 && (
-            <View style={styles.sectionContainer}>
-              <View style={styles.sectionHeader}>
-                <Text
-                  style={[
-                    styles.sectionTitle,
-                    { color: isDark ? "#fafafa" : "#09090b" },
-                  ]}
-                >
-                  All Devotions
-                </Text>
-              </View>
-              {devotions.map((item: Devotion) => (
-                <MinimalDevotionCard
-                  key={`all-feed-${item._id}`}
-                  item={item}
-                  isSaved={isDevotionSaved(item._id)}
-                  isRead={isDevotionRead(item._id)}
-                  isDark={isDark}
-                  onPress={() => router.push(`/devotion/${item._id}`)}
-                  onAuthorPress={() => handleAuthorPress(item)}
-                  onToggleSave={() => handleToggleSave(item)}
-                  onShare={() => handleShare(item)}
-                />
-              ))}
-            </View>
-          )}
-
-          {/* 5. CTA: Apply to Write */}
+          {/* 4. CTA: Apply to Write */}
           <View style={styles.ctaContainer}>
             <View style={styles.ctaIconCircle}>
               <Ionicons name="create-outline" size={22} color={PRIMARY} />

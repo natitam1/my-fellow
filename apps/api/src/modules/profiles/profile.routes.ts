@@ -110,23 +110,25 @@ async function resolveMongoFallbackProfile(cleanParam: string, viewerId?: string
     }
   } : null;
 
-  const fallbackCover: MediaRef = {
-    id: "default-cover",
-    kind: "image",
-    width: 1200,
-    height: 400,
-    urls: {
-      sm: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=800&q=80",
-      md: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80",
-      lg: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1600&q=80",
-      original: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3"
-    }
-  };
+  const fallbackCover: MediaRef | null = isOfficialAccount
+    ? null
+    : {
+        id: "default-cover",
+        kind: "image",
+        width: 1200,
+        height: 400,
+        urls: {
+          sm: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=800&q=80",
+          md: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80",
+          lg: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1600&q=80",
+          original: "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3"
+        }
+      };
 
   const bio = actor
-    ? ((actor as any).bio || "Official 4 Kilo Fellowship account.")
+    ? ((actor as any).bio || "Official 4 Kilo Christian Students Fellowship account.")
     : (isOfficialAccount
-      ? "Official digital home of Addis Ababa University 4 Kilo Christian Students Fellowship. 'Rooted & Built Up in Him.' Col 2:7 ✝️"
+      ? "Official digital home of Addis Ababa University 4 Kilo Christian Students Fellowship (AAU ECSF)."
       : ((user as any)?.department ? `${(user as any).department} student walking faithfully in Christ.` : "Fellowship member at AAU 4 Kilo Campus."));
 
   const studyYear = isOfficialAccount ? 4 : ((user as any)?.yearOfStudy ? parseInt(String((user as any).yearOfStudy), 10) : undefined);
@@ -170,11 +172,11 @@ async function resolveMongoFallbackProfile(cleanParam: string, viewerId?: string
     ],
     academic,
     badges: [
-      { kind: "ministry", label: isOfficialAccount ? "Executive Ministry" : ((user as any)?.team || "General Ministry") },
+      { kind: "ministry", label: isOfficialAccount ? "Official Account" : ((user as any)?.team || "General Ministry") },
       { kind: "academic", label: academic.label || "AAU Student" },
-      { kind: "role", label: isOfficialAccount ? "Official Account" : "Member" }
+      ...(isOfficialAccount ? [] : [{ kind: "role" as const, label: "Member" }]),
     ],
-    streak: { current: 142 },
+    streak: { current: 0 },
     counts: {
       following: followingCount || 38,
       connects: followersCount || 1240,
@@ -317,12 +319,24 @@ router.get("/profiles/:username", optionalAuth, async (req: AuthRequest, res: Re
       cover: h.coverAssetId ? serializeMediaAsset(highlightCoverMap.get(h.coverAssetId)) : null,
     }));
 
-    // Streaks
-    const streakResult = await getUserStreak(targetUserId);
+    const isOfficialProfile = [
+      "fellow",
+      "4kilofellowship",
+      "4kilo",
+      "fellowship",
+      "4kilo_fellowship",
+      "user-fellowship",
+      "aau4kilofellowship",
+    ].includes(String((profile as any).username || targetUserId || "").toLowerCase());
+
+    // Streaks (not applicable for official fellowship account)
+    const streakResult = isOfficialProfile
+      ? { currentStreak: 0 }
+      : await getUserStreak(targetUserId);
 
     const detail: ProfileDetail = {
       ...serializeUserSummary(profile, avatarAsset),
-      cover: serializeMediaAsset(coverAsset),
+      cover: isOfficialProfile ? null : serializeMediaAsset(coverAsset),
       bio: (profile as any).bio || null,
       location: (profile as any).location || null,
       joinedAt: (profile as any).createdAt ? new Date((profile as any).createdAt).toISOString() : new Date().toISOString(),
@@ -335,7 +349,9 @@ router.get("/profiles/:username", optionalAuth, async (req: AuthRequest, res: Re
       badges: [
         { kind: "ministry", label: (profile as any).fellowshipRole || "Fellowship Member" },
         { kind: "academic", label: getAcademicLabel((profile as any).department, (profile as any).studyYear) || "AAU Student" },
-        { kind: "streak", label: `${streakResult.currentStreak}d Streak` },
+        ...(!isOfficialProfile && streakResult.currentStreak > 0
+          ? [{ kind: "streak" as const, label: `${streakResult.currentStreak}d Streak` }]
+          : []),
       ],
       streak: { current: streakResult.currentStreak },
       counts: {

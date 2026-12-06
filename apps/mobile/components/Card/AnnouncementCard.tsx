@@ -58,8 +58,10 @@ const AnnouncementCard = ({ item, isDark, onPress }: AnnouncementCardProps) => {
   // Proportional scaling
   const cardWidth = windowWidth - 48;
   const cardHeight = Math.min(windowWidth * 1.1, 460);
-  const titleFontSize = Math.min(cardWidth * 0.08, 30);
-  const subtitleFontSize = Math.min(cardWidth * 0.04, 16);
+  const titleFontSize = Math.round(Math.min(Math.max(cardWidth * 0.06, 20), 23));
+  const subtitleFontSize = Math.round(
+    Math.min(Math.max(cardWidth * 0.036, 12.5), 13.5),
+  );
   const eventId = (item as any)._id || (item as any).id;
   const imageUri = (item as any).imageUrl;
   const subtitleText = (item as any).shortDescription;
@@ -243,11 +245,6 @@ const AnnouncementCard = ({ item, isDark, onPress }: AnnouncementCardProps) => {
 
       const perm = await ensurePermission();
       if (perm !== "granted") {
-        showInfoModal(
-          "Notifications Disabled",
-          "Please enable notifications in device settings to receive event reminders.",
-          "info",
-        );
         return;
       }
 
@@ -397,12 +394,11 @@ const AnnouncementCard = ({ item, isDark, onPress }: AnnouncementCardProps) => {
         <LinearGradient
           colors={[
             "transparent",
-            "rgba(0,0,0,0.01)",
-            "rgba(0,0,0,0.2)",
-            "rgba(0,0,0,0.55)",
-            "rgba(0,0,0,0.8)",
+            "rgba(0,0,0,0.08)",
+            "rgba(0,0,0,0.48)",
+            "rgba(0,0,0,0.86)",
           ]}
-          locations={[0, 0.4, 0.6, 0.8, 1]}
+          locations={[0, 0.38, 0.68, 1]}
           style={StyleSheet.absoluteFill}
         />
       </Pressable>
@@ -440,17 +436,25 @@ const AnnouncementCard = ({ item, isDark, onPress }: AnnouncementCardProps) => {
 
         <Text
           numberOfLines={2}
-          style={[styles.title, { fontSize: titleFontSize }]}
+          style={[
+            styles.title,
+            {
+              fontSize: titleFontSize,
+              lineHeight: Math.round(titleFontSize * 1.22),
+            },
+          ]}
         >
           {item.title}
         </Text>
 
-        <Text
-          numberOfLines={2}
-          style={[styles.subtitle, { fontSize: subtitleFontSize }]}
-        >
-          {subtitleText}
-        </Text>
+        {Boolean(subtitleText) && (
+          <Text
+            numberOfLines={2}
+            style={[styles.subtitle, { fontSize: subtitleFontSize }]}
+          >
+            {subtitleText}
+          </Text>
+        )}
 
         <View style={styles.actionsRow}>
           {/* Primary CTA button from backend */}
@@ -717,20 +721,20 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     width: "100%",
-    gap: 7,
-    marginTop: 12,
+    gap: 8,
+    marginTop: 16,
   },
   primaryBtnWrap: {
     flex: 1,
-    height: 40,
-    minHeight: 40,
-    borderRadius: 20,
+    height: 42,
+    minHeight: 42,
+    borderRadius: 21,
     overflow: "hidden",
     alignItems: "center",
     justifyContent: "center",
     shadowColor: "#ff6719",
     shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.3,
+    shadowOpacity: 0.28,
     shadowRadius: 5,
     elevation: 2,
   },
@@ -760,11 +764,11 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   actionIconBtnWrap: {
-    width: 40,
-    height: 40,
-    minHeight: 40,
-    borderRadius: 20,
-    backgroundColor: "rgba(0, 0, 0, 0.45)",
+    width: 42,
+    height: 42,
+    minHeight: 42,
+    borderRadius: 21,
+    backgroundColor: "rgba(0, 0, 0, 0.42)",
     borderWidth: 1,
     borderColor: "rgba(255, 255, 255, 0.22)",
     overflow: "hidden",
@@ -784,26 +788,30 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     justifyContent: "flex-end",
-    padding: 18,
+    paddingHorizontal: 20,
+    paddingBottom: 20,
+    paddingTop: 24,
   },
   title: {
-    color: "#fff",
-    fontSize: 26,
-    fontWeight: "900",
-    marginBottom: 4,
-    textShadowColor: "rgba(0, 0, 0, 0.6)",
-    textShadowOffset: { width: 0, height: 2 },
-    textShadowRadius: 4,
-    fontFamily: "Poppins_900Black",
+    color: "#ffffff",
+    fontSize: 22,
+    fontWeight: "700",
+    letterSpacing: -0.35,
+    marginBottom: 6,
+    includeFontPadding: false,
+    textShadowColor: "rgba(0, 0, 0, 0.45)",
+    textShadowOffset: { width: 0, height: 1 },
+    textShadowRadius: 3,
+    fontFamily: "Poppins_700Bold",
   },
   subtitle: {
-    color: "rgba(255,255,255,0.85)",
+    color: "rgba(255, 255, 255, 0.84)",
     fontSize: 13,
     fontWeight: "400",
-    lineHeight: 18,
-    marginTop: 6,
-    marginBottom: 14,
-    textShadowColor: "rgba(0, 0, 0, 0.4)",
+    lineHeight: 19,
+    letterSpacing: 0.1,
+    includeFontPadding: false,
+    textShadowColor: "rgba(0, 0, 0, 0.35)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
     fontFamily: "Poppins_400Regular",

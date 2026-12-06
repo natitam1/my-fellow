@@ -183,6 +183,7 @@ export default function CommunityScreen() {
   const [refreshingFollowing, setRefreshingFollowing] = useState<boolean>(false);
   const [expandedPostIds, setExpandedPostIds] = useState<Record<string, boolean>>({});
   const [blockedUserIds, setBlockedUserIds] = useState<string[]>([]);
+  const [reportedPostIds, setReportedPostIds] = useState<string[]>([]);
 
   useEffect(() => {
     AsyncStorage.getItem(BLOCKED_USERS_STORAGE_KEY)
@@ -204,21 +205,33 @@ export default function CommunityScreen() {
   }, [fetchFeed]);
 
   const blockedSet = useMemo(() => new Set(blockedUserIds), [blockedUserIds]);
+  const reportedSet = useMemo(() => new Set(reportedPostIds), [reportedPostIds]);
 
   const visibleForYouPosts = useMemo(() => {
     const source = forYouPosts && forYouPosts.length > 0 ? forYouPosts : posts;
-    if (blockedSet.size === 0) return source;
-    return source.filter((p) => !p.authorId || !blockedSet.has(p.authorId));
-  }, [forYouPosts, posts, blockedSet]);
+    if (blockedSet.size === 0 && reportedSet.size === 0) return source;
+    return source.filter(
+      (p) =>
+        (!p.authorId || !blockedSet.has(p.authorId)) &&
+        !reportedSet.has(p.id),
+    );
+  }, [forYouPosts, posts, blockedSet, reportedSet]);
 
   const visibleFollowingPosts = useMemo(() => {
-    if (blockedSet.size === 0) return followingPosts;
-    return followingPosts.filter((p) => !p.authorId || !blockedSet.has(p.authorId));
-  }, [followingPosts, blockedSet]);
+    if (blockedSet.size === 0 && reportedSet.size === 0) return followingPosts;
+    return followingPosts.filter(
+      (p) =>
+        (!p.authorId || !blockedSet.has(p.authorId)) &&
+        !reportedSet.has(p.id),
+    );
+  }, [followingPosts, blockedSet, reportedSet]);
 
   const handleReportPost = useCallback(async (post: CommunityPost) => {
     setSheetVisible(false);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning).catch(() => {});
+    setReportedPostIds((prev) =>
+      prev.includes(post.id) ? prev : [...prev, post.id],
+    );
     try {
       await api.post("/support/tickets", {
         subject: `Community Post Report: ${post.id}`,
@@ -230,13 +243,16 @@ export default function CommunityScreen() {
           authorName: post.authorName,
         },
       });
+      Alert.alert(
+        "Report Submitted",
+        "Thank you for notifying fellowship leaders. This post has been hidden from your feed and our ministry team will review it within 24 hours.",
+      );
     } catch {
-      // Fall back gracefully to local confirmation if ticket API is unreachable
+      Alert.alert(
+        "Post Hidden",
+        "This post has been hidden from your feed, but we could not reach the server to submit the report. Please try again when online.",
+      );
     }
-    Alert.alert(
-      "Report Submitted",
-      "Thank you for notifying fellowship leaders. Our ministry team will review this content within 24 hours.",
-    );
   }, []);
 
   const handleBlockUser = useCallback(
@@ -344,11 +360,11 @@ export default function CommunityScreen() {
     setExpandedPostIds((prev) => ({ ...prev, [id]: !prev[id] }));
   };
 
-  const textColor = isDark ? "#f4f4f5" : "#0f172a";
-  const mutedColor = isDark ? "#a1a1aa" : "#475569";
-  const borderColor = isDark ? "#27272a" : "#e2e8f0";
-  const bg = isDark ? "#000000" : "#ffffff";
-  const TWITTER_BLUE = "#1d9bf0";
+  const textColor = isDark ? "#f4f4f5" : "#18181b";
+  const mutedColor = isDark ? "#a1a1aa" : "#52525b";
+  const borderColor = isDark ? "#27272a" : "#e4e4e7";
+  const bg = isDark ? "#09090b" : "#ffffff";
+  const accentColor = PRIMARY;
 
   // Formatter for Twitter/X style metrics (e.g. 5, 72, 151, 7.1K, 88K)
   const formatActionCount = (count?: number) => {
@@ -380,7 +396,7 @@ export default function CommunityScreen() {
             return (
               <Text
                 key={idx}
-                style={{ color: TWITTER_BLUE }}
+                style={{ color: accentColor, fontWeight: "500" }}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
                   router.push({
@@ -399,7 +415,7 @@ export default function CommunityScreen() {
             return (
               <Text
                 key={idx}
-                style={{ color: TWITTER_BLUE }}
+                style={{ color: accentColor, fontWeight: "500" }}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
                   const cachedMembers = Object.values(
@@ -437,7 +453,7 @@ export default function CommunityScreen() {
             return (
               <Text
                 key={idx}
-                style={{ color: TWITTER_BLUE, textDecorationLine: "underline" }}
+                style={{ color: accentColor, textDecorationLine: "underline" }}
                 onPress={() => {
                   Haptics.selectionAsync().catch(() => {});
                   Linking.openURL(targetUrl).catch(() => {
@@ -458,7 +474,7 @@ export default function CommunityScreen() {
         {isLong && (
           <Text
             onPress={() => toggleExpand(postId)}
-            style={{ color: TWITTER_BLUE, fontWeight: "600" }}
+            style={{ color: accentColor, fontWeight: "600" }}
           >
             {isExpanded ? " Show less" : " Show more"}
           </Text>
@@ -576,35 +592,25 @@ export default function CommunityScreen() {
               </Text>
             </ProfileLink>
 
-            {/* Vertical Three-dots Menu Trigger (matching Twitter/X screenshot) */}
-            <Pressable
+            {/* Vertical Three-dots Menu Trigger */}
+            <TouchableOpacity
               accessibilityRole="button"
               accessibilityLabel="Post options"
+              activeOpacity={0.65}
               onPress={() => {
                 Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                 setActivePostForSheet(item);
                 setSheetVisible(true);
               }}
               hitSlop={8}
-              android_ripple={{
-                color: isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.10)",
-                borderless: true,
-                radius: 16,
-              }}
-              style={({ pressed }) => [
-                styles.tweetMoreBtn,
-                {
-                  opacity: pressed ? (Platform.OS === "ios" ? 0.6 : 0.85) : 1,
-                  transform: Platform.OS === "ios" && pressed ? [{ scale: 0.94 }] : undefined,
-                },
-              ]}
+              style={styles.tweetMoreBtn}
             >
               <Ionicons
                 name="ellipsis-vertical"
-                size={19}
+                size={18}
                 color={mutedColor}
               />
-            </Pressable>
+            </TouchableOpacity>
           </View>
 
           {/* Body Content -> Navigates to Post Details */}
@@ -743,49 +749,14 @@ export default function CommunityScreen() {
     );
   };
 
-  const renderQuickComposeHeader = () => (
-    <Pressable
-      onPress={() => {
-        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-        router.push("/community/compose");
-      }}
-      accessibilityRole="button"
-      accessibilityLabel="Write a new fellowship reflection"
-      style={({ pressed }) => [
-        styles.quickComposeRow,
-        {
-          borderBottomColor: borderColor,
-          backgroundColor: isDark ? "#09090b" : "#ffffff",
-          opacity: pressed ? 0.85 : 1,
-        },
-      ]}
-    >
-      <View
-        style={[
-          styles.quickComposeAvatar,
-          { backgroundColor: isDark ? "#27272a" : "#fff7ed" },
-        ]}
-      >
-        <Ionicons name="create-outline" size={18} color={PRIMARY} />
-      </View>
-      <Text style={[styles.quickComposePrompt, { color: mutedColor }]} numberOfLines={1}>
-        Share a reflection or prayer request...
-      </Text>
-      <View style={[styles.quickComposePill, { backgroundColor: PRIMARY }]}>
-        <Text style={styles.quickComposePillText}>Post</Text>
-      </View>
-    </Pressable>
-  );
-
   const renderForYouScene = () => {
     return (
       <FlatList
         data={visibleForYouPosts}
         keyExtractor={(item) => item.id}
-        ListHeaderComponent={renderQuickComposeHeader}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 148,
           flexGrow: 1,
         }}
         onEndReached={() => {
@@ -796,9 +767,7 @@ export default function CommunityScreen() {
         onEndReachedThreshold={0.4}
         ListFooterComponent={
           isForYouLoading && (forYouPosts?.length > 0 || posts.length > 0) ? (
-            <View style={{ paddingVertical: 20, alignItems: "center" }}>
-              <ActivityIndicator color={PRIMARY} size="small" />
-            </View>
+            <CommunityFeedSkeleton isDark={isDark} borderColor={borderColor} />
           ) : undefined}
         ListEmptyComponent={
           isForYouLoading ? (
@@ -836,7 +805,7 @@ export default function CommunityScreen() {
                   lineHeight: 18,
                 }}
               >
-                Be the first to share an encouragement or prayer with the fellowship!
+                Be the first to share an encouragement or prayer with the fellowship.
               </Text>
             </View>
           )
@@ -861,7 +830,7 @@ export default function CommunityScreen() {
         keyExtractor={(item) => item.id}
         showsVerticalScrollIndicator={false}
         contentContainerStyle={{
-          paddingBottom: insets.bottom + 100,
+          paddingBottom: insets.bottom + 148,
           flexGrow: 1,
         }}
         onEndReached={() => {
@@ -872,9 +841,7 @@ export default function CommunityScreen() {
         onEndReachedThreshold={0.4}
         ListFooterComponent={
           isFollowingLoading && followingPosts?.length > 0 ? (
-            <View style={{ paddingVertical: 20, alignItems: "center" }}>
-              <ActivityIndicator color={PRIMARY} size="small" />
-            </View>
+            <CommunityFeedSkeleton isDark={isDark} borderColor={borderColor} />
           ) : undefined}
         ListEmptyComponent={
           isFollowingLoading ? (
@@ -950,8 +917,7 @@ export default function CommunityScreen() {
         commonOptions={{
           labelStyle: {
             fontSize: 15,
-            fontWeight: "700",
-            letterSpacing: -0.2,
+            fontWeight: "600",
             textTransform: "none",
           },
         }}
@@ -960,7 +926,7 @@ export default function CommunityScreen() {
             {...props}
             indicatorStyle={{
               backgroundColor: PRIMARY,
-              height: 3,
+              height: 2.5,
               borderRadius: 1.5,
             }}
             style={{
@@ -977,31 +943,29 @@ export default function CommunityScreen() {
         )}
       />
 
-      {/* Floating Action Button (+) — Floats cleanly above the bottom navigation tab bar (Twitter/X style) */}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityLabel="Create post"
-        onPress={() => {
-          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
-          router.push("/community/compose");
-        }}
-        android_ripple={{
-          color: "rgba(255, 255, 255, 0.3)",
-          borderless: true,
-          radius: 28,
-        }}
-        style={({ pressed }) => [
-          styles.fabBtn,
+      {/* Floating Action Button (+) — Bottom right above the tab bar */}
+      <View
+        pointerEvents="box-none"
+        style={[
+          styles.fabWrap,
           {
-            backgroundColor: PRIMARY,
             bottom: 60 + Math.max(insets.bottom, 6) + 16,
-            opacity: pressed && Platform.OS === "ios" ? 0.88 : 1,
-            transform: pressed && Platform.OS === "ios" ? [{ scale: 0.94 }] : undefined,
           },
         ]}
       >
-        <Ionicons name="add" size={32} color="#ffffff" />
-      </Pressable>
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel="Create post"
+          activeOpacity={0.85}
+          onPress={() => {
+            Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
+            router.push("/community/compose");
+          }}
+          style={[styles.fabBtn, { backgroundColor: PRIMARY }]}
+        >
+          <Ionicons name="add" size={28} color="#ffffff" />
+        </TouchableOpacity>
+      </View>
 
       {/* Three-dots Actions Native Bottom Sheet */}
       <AppBottomSheet
@@ -1032,10 +996,10 @@ export default function CommunityScreen() {
             }}
             style={styles.sheetActionItem}
           >
-            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f1f5f9" }]}>
-              <Ionicons name="share-social-outline" size={20} color={PRIMARY} />
+            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f4f4f5" }]}>
+              <Ionicons name="share-social-outline" size={18} color={textColor} />
             </View>
-            <Text style={[styles.sheetActionLabel, { color: textColor }]}>Share post via...</Text>
+            <Text style={[styles.sheetActionLabel, { color: textColor }]}>Share post</Text>
           </TouchableOpacity>
 
           <TouchableOpacity
@@ -1044,13 +1008,13 @@ export default function CommunityScreen() {
               setSheetVisible(false);
               if (activePostForSheet) {
                 Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-                Alert.alert("Link Copied", "Post link copied to clipboard!");
+                Alert.alert("Link copied", "Post link copied to clipboard.");
               }
             }}
             style={styles.sheetActionItem}
           >
-            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f1f5f9" }]}>
-              <Ionicons name="link-outline" size={20} color={PRIMARY} />
+            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f4f4f5" }]}>
+              <Ionicons name="link-outline" size={18} color={textColor} />
             </View>
             <Text style={[styles.sheetActionLabel, { color: textColor }]}>Copy link to post</Text>
           </TouchableOpacity>
@@ -1076,8 +1040,8 @@ export default function CommunityScreen() {
             }}
             style={styles.sheetActionItem}
           >
-            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f1f5f9" }]}>
-              <Ionicons name="person-circle-outline" size={20} color={PRIMARY} />
+            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f4f4f5" }]}>
+              <Ionicons name="person-circle-outline" size={18} color={textColor} />
             </View>
             <Text style={[styles.sheetActionLabel, { color: textColor }]}>View author profile</Text>
           </TouchableOpacity>
@@ -1092,15 +1056,15 @@ export default function CommunityScreen() {
             }}
             style={styles.sheetActionItem}
           >
-            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f1f5f9" }]}>
+            <View style={[styles.sheetActionIcon, { backgroundColor: isDark ? "#27272a" : "#f4f4f5" }]}>
               <Ionicons
                 name={activePostForSheet?.isBookmarked ? "bookmark" : "bookmark-outline"}
-                size={20}
-                color={PRIMARY}
+                size={18}
+                color={activePostForSheet?.isBookmarked ? PRIMARY : textColor}
               />
             </View>
             <Text style={[styles.sheetActionLabel, { color: textColor }]}>
-              {activePostForSheet?.isBookmarked ? "Remove from Bookmarks" : "Save to Bookmarks"}
+              {activePostForSheet?.isBookmarked ? "Remove from bookmarks" : "Save to bookmarks"}
             </Text>
           </TouchableOpacity>
 
@@ -1275,18 +1239,17 @@ const styles = StyleSheet.create({
   tweetRow: {
     flexDirection: "row",
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 12,
+    paddingVertical: 14,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   tweetAvatarWrap: {
-    marginRight: 10,
+    marginRight: 12,
   },
   tweetAvatar: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: "#e2e8f0",
+    backgroundColor: "#e4e4e7",
   },
   tweetBodyCol: {
     flex: 1,
@@ -1301,35 +1264,32 @@ const styles = StyleSheet.create({
     alignItems: "center",
     justifyContent: "flex-start",
     flex: 1,
-    marginRight: 6,
+    marginRight: 8,
     overflow: "hidden",
   },
   tweetAuthorName: {
     fontSize: 15,
-    fontWeight: "700",
-    letterSpacing: -0.2,
+    fontWeight: "600",
     flexShrink: 1,
   },
   verifiedBadge: {
-    marginLeft: 3,
-    marginRight: 1,
+    marginLeft: 4,
+    marginRight: 2,
     flexShrink: 0,
   },
   officialMiniBadge: {
-    paddingHorizontal: 5,
-    paddingVertical: 1.5,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: 4,
     marginLeft: 4,
     flexShrink: 0,
   },
   officialMiniBadgeText: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 0.2,
-    textTransform: "uppercase",
+    fontSize: 11,
+    fontWeight: "600",
   },
   tweetHandle: {
-    fontSize: 15,
+    fontSize: 14,
     marginLeft: 4,
     flexShrink: 2,
   },
@@ -1339,13 +1299,13 @@ const styles = StyleSheet.create({
     flexShrink: 0,
   },
   tweetTime: {
-    fontSize: 15,
+    fontSize: 14,
     flexShrink: 0,
   },
   tweetMoreBtn: {
-    width: 36,
-    height: 36,
-    borderRadius: 18,
+    width: 32,
+    height: 32,
+    borderRadius: 16,
     alignItems: "center",
     justifyContent: "center",
     flexShrink: 0,
@@ -1356,13 +1316,12 @@ const styles = StyleSheet.create({
   postText: {
     fontSize: 15,
     lineHeight: 22,
-    letterSpacing: -0.1,
   },
   tweetMediaCard: {
-    marginTop: 10,
+    marginTop: 12,
     width: "100%",
     aspectRatio: 16 / 9,
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: "hidden",
     borderWidth: StyleSheet.hairlineWidth,
   },
@@ -1374,77 +1333,46 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 10,
-    maxWidth: 340,
+    marginTop: 8,
+    maxWidth: 320,
     paddingRight: 8,
   },
   tweetActionBtn: {
     flexDirection: "row",
     alignItems: "center",
     gap: 6,
-    minHeight: 38,
-    minWidth: 38,
+    minHeight: 36,
+    minWidth: 36,
     paddingVertical: 6,
-    paddingHorizontal: 6,
+    paddingHorizontal: 4,
   },
   tweetActionCount: {
-    fontSize: 13.5,
-    fontWeight: "500",
-  },
-  quickComposeRow: {
-    flexDirection: "row",
-    alignItems: "center",
-    paddingHorizontal: 16,
-    paddingVertical: 12,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    gap: 12,
-  },
-  quickComposeAvatar: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    alignItems: "center",
-    justifyContent: "center",
-  },
-  quickComposePrompt: {
-    flex: 1,
-    fontSize: 15,
-    fontWeight: "500",
-  },
-  quickComposePill: {
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 20,
-    minHeight: 34,
-    justifyContent: "center",
-    alignItems: "center",
-  },
-  quickComposePillText: {
-    color: "#ffffff",
     fontSize: 13,
-    fontWeight: "700",
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
+  },
+  fabWrap: {
+    position: "absolute",
+    right: 16,
+    zIndex: 50,
   },
   fabBtn: {
-    position: "absolute",
-    right: 18,
     width: 56,
     height: 56,
     borderRadius: 28,
     alignItems: "center",
     justifyContent: "center",
-    overflow: "hidden",
     ...Platform.select({
       ios: {
-        shadowColor: "#000",
+        shadowColor: "#000000",
         shadowOffset: { width: 0, height: 4 },
-        shadowOpacity: 0.3,
-        shadowRadius: 6,
+        shadowOpacity: 0.2,
+        shadowRadius: 8,
       },
       android: {
         elevation: 6,
       },
     }),
-    zIndex: 50,
   },
   sheetContainer: {
     paddingHorizontal: 20,

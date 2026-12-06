@@ -295,10 +295,14 @@ export default function CommunitySearchScreen() {
             style={[styles.searchInput, { color: textColor }]}
           />
           {isSearching ? (
-            <ActivityIndicator
-              size="small"
-              color={PRIMARY}
-              style={{ marginRight: 4 }}
+            <View
+              style={{
+                width: 14,
+                height: 14,
+                borderRadius: 7,
+                backgroundColor: isDark ? "#232325" : "#e5e7eb",
+                marginRight: 4,
+              }}
             />
           ) : query.length > 0 ? (
             <TouchableOpacity

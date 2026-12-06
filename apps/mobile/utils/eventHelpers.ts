@@ -157,11 +157,6 @@ export const createEventActions = (args: {
 
       const perm = await ensurePermission();
       if (perm !== "granted") {
-        showInfoModalFn(
-          "Notifications Disabled",
-          "Please enable notifications in device settings to receive event reminders.",
-          "info",
-        );
         return;
       }
 

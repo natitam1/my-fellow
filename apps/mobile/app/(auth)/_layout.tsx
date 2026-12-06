@@ -4,7 +4,7 @@ import { StatusBar } from "expo-status-bar";
 import React from "react";
 
 export const unstable_settings = {
-  initialRouteName: "sign-in",
+  anchor: "sign-in",
 };
 
 export default function AuthLayout() {

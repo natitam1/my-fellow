@@ -10,6 +10,7 @@ import { useIsAdmin } from "@/hooks/useIsAdmin";
 import { useLocationsStore } from "@/stores/locations.store";
 import { Ionicons } from "@expo/vector-icons";
 import { Image } from "expo-image";
+import { LinearGradient } from "expo-linear-gradient";
 import { Stack, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useEffect } from "react";
@@ -65,12 +66,23 @@ const LocationCard = ({ item, isDark, isAdmin, onEdit }: Props) => {
         isDark ? "bg-[#111] border-[#222]" : "bg-[#f9fafb] border-gray-200"
       }`}
     >
-      <View style={{ position: "relative" }}>
+      <View className="h-52 w-full relative">
         <Image
           source={imageSource}
-          style={{ width: "100%", height: 160 }}
+          style={{ width: "100%", height: "100%" }}
           contentFit="cover"
+          cachePolicy="memory-disk"
           transition={300}
+        />
+        <LinearGradient
+          colors={["transparent", "rgba(0,0,0,0.65)"]}
+          style={{
+            position: "absolute",
+            left: 0,
+            right: 0,
+            bottom: 0,
+            height: 80,
+          }}
         />
         {isAdmin && onEdit && (
           <View style={{ position: "absolute", top: 14, right: 14 }}>
@@ -320,16 +332,6 @@ export default function LocationsScreen() {
               />
             }
             showsVerticalScrollIndicator={false}
-            ListHeaderComponent={
-              <Text
-                className={`text-base mb-6 ${
-                  isDark ? "text-gray-400" : "text-gray-600"
-                }`}
-              >
-                Find us at these locations for worship and fellowship. We can&apos;t
-                wait to see you!
-              </Text>
-            }
           />
         )}
       </View>

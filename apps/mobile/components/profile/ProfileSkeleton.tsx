@@ -1,12 +1,5 @@
-import React, { useEffect } from "react";
+import React from "react";
 import { Dimensions, StyleSheet, View } from "react-native";
-import Animated, {
-  useAnimatedStyle,
-  useSharedValue,
-  withRepeat,
-  withSequence,
-  withTiming,
-} from "react-native-reanimated";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
@@ -19,35 +12,17 @@ export function ProfileSkeleton({
   variant = "grid",
   isDark = false,
 }: ProfileSkeletonProps) {
-  const opacity = useSharedValue(0.4);
-
-  useEffect(() => {
-    opacity.value = withRepeat(
-      withSequence(
-        withTiming(0.85, { duration: 700 }),
-        withTiming(0.4, { duration: 700 })
-      ),
-      -1,
-      true
-    );
-  }, [opacity]);
-
-  const animatedStyle = useAnimatedStyle(() => ({
-    opacity: opacity.value,
-  }));
-
-  const placeholderBg = isDark ? "#27272a" : "#e2e8f0";
+  const placeholderBg = isDark ? "#232325" : "#e5e7eb";
 
   if (variant === "grid") {
     const cellSize = (SCREEN_WIDTH - 36) / 3;
     return (
       <View style={styles.gridContainer}>
         {Array.from({ length: 9 }).map((_, idx) => (
-          <Animated.View
+          <View
             key={idx}
             style={[
               styles.gridCell,
-              animatedStyle,
               {
                 width: cellSize,
                 height: cellSize,
@@ -65,17 +40,15 @@ export function ProfileSkeleton({
       <View style={styles.statsRow}>
         {Array.from({ length: 3 }).map((_, idx) => (
           <View key={idx} style={styles.statCol}>
-            <Animated.View
+            <View
               style={[
                 styles.statNum,
-                animatedStyle,
                 { backgroundColor: placeholderBg },
               ]}
             />
-            <Animated.View
+            <View
               style={[
                 styles.statLabel,
-                animatedStyle,
                 { backgroundColor: placeholderBg },
               ]}
             />
@@ -90,33 +63,29 @@ export function ProfileSkeleton({
       <View style={styles.postsContainer}>
         {Array.from({ length: 3 }).map((_, idx) => (
           <View key={idx} style={styles.postSkeletonRow}>
-            <Animated.View
+            <View
               style={[
                 styles.postAvatar,
-                animatedStyle,
                 { backgroundColor: placeholderBg },
               ]}
             />
             <View style={{ flex: 1, gap: 8 }}>
-              <Animated.View
+              <View
                 style={[
                   styles.postLineHeader,
-                  animatedStyle,
                   { width: "40%", backgroundColor: placeholderBg },
                 ]}
               />
-              <Animated.View
+              <View
                 style={[
                   styles.postLineText,
-                  animatedStyle,
-                  { width: "95%", backgroundColor: placeholderBg },
+                  { width: "92%", backgroundColor: placeholderBg },
                 ]}
               />
-              <Animated.View
+              <View
                 style={[
                   styles.postLineText,
-                  animatedStyle,
-                  { width: "75%", backgroundColor: placeholderBg },
+                  { width: "68%", backgroundColor: placeholderBg },
                 ]}
               />
             </View>
@@ -128,17 +97,15 @@ export function ProfileSkeleton({
 
   return (
     <View style={styles.bioContainer}>
-      <Animated.View
+      <View
         style={[
           styles.bioLine,
-          animatedStyle,
           { width: "90%", backgroundColor: placeholderBg },
         ]}
       />
-      <Animated.View
+      <View
         style={[
           styles.bioLine,
-          animatedStyle,
           { width: "70%", backgroundColor: placeholderBg, marginTop: 6 },
         ]}
       />

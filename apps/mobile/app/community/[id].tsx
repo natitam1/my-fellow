@@ -1,8 +1,10 @@
 import { ImageViewerModal } from "@/components/ImageViewerModal";
 import { ProfileLink } from "@/components/profile/ProfileLink";
+import { ProfileSkeleton } from "@/components/profile/ProfileSkeleton";
 import { NativeBackButton } from "@/components/ui/NativeBackButton";
 import { PRIMARY } from "@/constants/colors";
 import { useTheme } from "@/context/ThemeContext";
+import { useKeyboardSpacer } from "@/hooks/useKeyboardSpacer";
 import {
   CommunityComment,
   useCommunityStore,
@@ -14,29 +16,29 @@ import * as Haptics from "expo-haptics";
 import { Image as ExpoImage } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import {
-  ActivityIndicator,
   FlatList,
-  KeyboardAvoidingView,
   Platform,
-  Pressable,
   Share,
   StyleSheet,
   Text,
   TextInput,
+  type TextInputInstance,
   TouchableOpacity,
   View,
 } from "react-native";
-import { SafeAreaView, useSafeAreaInsets } from "react-native-safe-area-context";
+import Animated from "react-native-reanimated";
+import { SafeAreaView } from "react-native-safe-area-context";
 
 export default function PostDetailScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const insets = useSafeAreaInsets();
   const { theme } = useTheme();
   const isDark = theme === "dark";
   const { user } = useUserStore();
+  const commentInputRef = useRef<TextInputInstance | null>(null);
+  const { onRootLayout, keyboardSpacerStyle } = useKeyboardSpacer();
 
   const post = useCommunityStore((s) => s.getPostById(id as string));
   const fetchPostThread = useCommunityStore((s) => s.fetchPostThread);
@@ -46,6 +48,7 @@ export default function PostDetailScreen() {
   const toggleLikeComment = useCommunityStore((s) => s.toggleLikeComment);
 
   const [commentText, setCommentText] = useState("");
+  const [commentFocused, setCommentFocused] = useState(false);
   const [lightboxVisible, setLightboxVisible] = useState(false);
   const [loading, setLoading] = useState(!post);
   const [ancestors, setAncestors] = useState<any[]>([]);
@@ -64,11 +67,11 @@ export default function PostDetailScreen() {
     }
   }, [id, fetchPostThread]);
 
-  const textColor = isDark ? "#ffffff" : "#0f172a";
-  const mutedColor = isDark ? "#94a3b8" : "#64748b";
-  const borderColor = isDark ? "#27272a" : "#e2e8f0";
+  const textColor = isDark ? "#f4f4f5" : "#18181b";
+  const mutedColor = isDark ? "#a1a1aa" : "#52525b";
+  const borderColor = isDark ? "#27272a" : "#e4e4e7";
   const bg = isDark ? "#09090b" : "#ffffff";
-  const inputBg = isDark ? "#18181b" : "#f1f5f9";
+  const inputBg = isDark ? "#18181b" : "#f4f4f5";
 
   const userAvatar =
     user?.profileImage ||
@@ -76,17 +79,10 @@ export default function PostDetailScreen() {
 
   if (loading && !post) {
     return (
-      <SafeAreaView
-        style={[
-          styles.container,
-          {
-            backgroundColor: bg,
-            alignItems: "center",
-            justifyContent: "center",
-          },
-        ]}
-      >
-        <ActivityIndicator size="large" color={PRIMARY} />
+      <SafeAreaView style={[styles.container, { backgroundColor: bg }]}>
+        <View style={{ paddingTop: 16 }}>
+          <ProfileSkeleton variant="posts" isDark={isDark} />
+        </View>
       </SafeAreaView>
     );
   }
@@ -143,7 +139,11 @@ export default function PostDetailScreen() {
   const commentsList = post.comments || [];
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: bg }]} edges={["top", "bottom"]}>
+    <SafeAreaView
+      onLayout={onRootLayout}
+      style={[styles.container, { backgroundColor: bg }]}
+      edges={["top"]}
+    >
       <StatusBar style={isDark ? "light" : "dark"} />
 
       {/* Header */}
@@ -152,38 +152,26 @@ export default function PostDetailScreen() {
 
         <Text style={[styles.headerTitle, { color: textColor }]}>Post</Text>
 
-        <Pressable
+        <TouchableOpacity
           accessibilityRole="button"
           accessibilityLabel="Share post"
+          activeOpacity={0.7}
           onPress={handleShare}
           hitSlop={8}
-          android_ripple={{
-            color: isDark ? "rgba(255, 255, 255, 0.16)" : "rgba(0, 0, 0, 0.10)",
-            borderless: true,
-            radius: 20,
-          }}
-          style={({ pressed }) => [
-            styles.headerBtn,
-            {
-              opacity: pressed ? (Platform.OS === "ios" ? 0.6 : 0.85) : 1,
-              transform: Platform.OS === "ios" && pressed ? [{ scale: 0.94 }] : undefined,
-            },
-          ]}
+          style={styles.headerBtn}
         >
-          <Ionicons name={Platform.OS === "ios" ? "share-outline" : "share-social-outline"} size={22} color={textColor} />
-        </Pressable>
+          <Ionicons name={Platform.OS === "ios" ? "share-outline" : "share-social-outline"} size={20} color={textColor} />
+        </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : undefined}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 10 : 0}
-        style={{ flex: 1 }}
-      >
+      <View style={{ flex: 1 }}>
         <FlatList
           data={commentsList}
           keyExtractor={(item) => item.id}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={{ paddingBottom: insets.bottom + 80 }}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="interactive"
+          contentContainerStyle={{ paddingBottom: 24 }}
           ListHeaderComponent={
             <>
               {ancestors.map((anc) => (
@@ -351,6 +339,7 @@ export default function PostDetailScreen() {
                   activeOpacity={0.7}
                   onPress={() => {
                     Haptics.selectionAsync().catch(() => {});
+                    commentInputRef.current?.focus();
                   }}
                   style={styles.actionBtn}
                 >
@@ -409,7 +398,7 @@ export default function PostDetailScreen() {
             <View style={styles.emptyCommentsWrap}>
               <Ionicons name="chatbubbles-outline" size={36} color={mutedColor} />
               <Text style={[styles.emptyCommentsText, { color: mutedColor }]}>
-                No replies yet. Be the first to share an encouraging thought or prayer!
+                No replies yet. Be the first to share an encouraging thought or prayer.
               </Text>
             </View>
           }
@@ -479,7 +468,6 @@ export default function PostDetailScreen() {
             {
               backgroundColor: bg,
               borderTopColor: borderColor,
-              paddingBottom: Math.max(insets.bottom, 12),
             },
           ]}
         >
@@ -488,20 +476,37 @@ export default function PostDetailScreen() {
             style={styles.composerAvatar}
             contentFit="cover"
           />
-          <View style={[styles.composerInputWrap, { backgroundColor: inputBg }]}>
+          <View
+            style={[
+              styles.composerInputWrap,
+              {
+                backgroundColor: commentFocused
+                  ? isDark
+                    ? "#18181b"
+                    : "#ffffff"
+                  : inputBg,
+                borderColor: commentFocused ? PRIMARY : borderColor,
+              },
+            ]}
+          >
             <TextInput
+              ref={commentInputRef}
               value={commentText}
               onChangeText={setCommentText}
-              placeholder={`Reply to ${post.authorName}...`}
+              onFocus={() => setCommentFocused(true)}
+              onBlur={() => setCommentFocused(false)}
+              placeholder={`Reply to ${post.authorName}`}
               placeholderTextColor={mutedColor}
               multiline
               style={[styles.composerInput, { color: textColor }]}
             />
           </View>
           <TouchableOpacity
-            activeOpacity={0.8}
+            activeOpacity={0.85}
             onPress={handleSendComment}
             disabled={!commentText.trim()}
+            accessibilityRole="button"
+            accessibilityLabel="Send reply"
             style={[
               styles.sendCommentBtn,
               {
@@ -509,14 +514,17 @@ export default function PostDetailScreen() {
                   ? PRIMARY
                   : isDark
                     ? "rgba(255, 103, 25, 0.3)"
-                    : "rgba(255, 103, 25, 0.45)",
+                    : "rgba(255, 103, 25, 0.4)",
               },
             ]}
           >
-            <Ionicons name="paper-plane" size={17} color="#ffffff" />
+            <Ionicons name="paper-plane" size={16} color="#ffffff" />
           </TouchableOpacity>
         </View>
-      </KeyboardAvoidingView>
+
+        {/* Smooth Reanimated keyboard spacer (matches auth screen keyboard handling) */}
+        <Animated.View style={keyboardSpacerStyle} />
+      </View>
 
       {/* Lightbox for post media */}
       <ImageViewerModal
@@ -616,9 +624,10 @@ const styles = StyleSheet.create({
   },
   metricStat: {
     fontSize: 14,
+    fontVariant: ["tabular-nums"],
   },
   metricBold: {
-    fontWeight: "700",
+    fontWeight: "600",
   },
   actionRow: {
     flexDirection: "row",
@@ -695,8 +704,8 @@ const styles = StyleSheet.create({
   bottomComposer: {
     flexDirection: "row",
     alignItems: "center",
-    paddingHorizontal: 14,
-    paddingTop: 10,
+    paddingHorizontal: 16,
+    paddingVertical: 10,
     borderTopWidth: StyleSheet.hairlineWidth,
     gap: 10,
   },
@@ -704,18 +713,20 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: "#e2e8f0",
+    backgroundColor: "#e4e4e7",
   },
   composerInputWrap: {
     flex: 1,
     borderRadius: 20,
+    borderWidth: 1,
     paddingHorizontal: 14,
-    paddingVertical: 6,
-    maxHeight: 90,
+    paddingVertical: 8,
+    maxHeight: 96,
   },
   composerInput: {
-    fontSize: 14,
+    fontSize: 15,
     lineHeight: 20,
+    padding: 0,
   },
   sendCommentBtn: {
     width: 38,

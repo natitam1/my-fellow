@@ -23,6 +23,7 @@ import { AdminGuardFallback } from "@/components/Admin/AdminGuardFallback";
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ConfirmModal } from "@/components/Modals/ConfirmModal";
 import { InfoModal } from "@/components/Modals/InfoModal";
+import { MapCoordinatePickerModal } from "@/components/Modals/MapCoordinatePickerModal";
 import { PRIMARY } from "@/constants";
 import { useTheme } from "@/context/ThemeContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -48,11 +49,13 @@ export default function ManageLocationScreen() {
 
   // Form states
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [isLocalImage, setIsLocalImage] = useState<boolean>(false);
   const [name, setName] = useState<string>("");
   const [address, setAddress] = useState<string>("");
   const [latitude, setLatitude] = useState<string>("9.0358");
   const [longitude, setLongitude] = useState<string>("38.7619");
+  const [mapPickerVisible, setMapPickerVisible] = useState<boolean>(false);
   const [googleMapsUrl, setGoogleMapsUrl] = useState<string>("");
   const [serviceTimes, setServiceTimes] = useState<string[]>([
     "Sunday 10:00 AM",
@@ -129,14 +132,16 @@ export default function ManageLocationScreen() {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [16, 9],
         quality: 0.85,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         setImageUri(result.assets[0].uri);
+        setImageBase64(result.assets[0].base64 ?? null);
         setIsLocalImage(true);
         Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       }
@@ -197,9 +202,20 @@ export default function ManageLocationScreen() {
       setSubmitting(true);
       const parsedLat = parseFloat(latitude) || 9.0358;
       const parsedLng = parseFloat(longitude) || 38.7619;
-      const mapsUrl =
-        googleMapsUrl.trim() ||
-        `https://www.google.com/maps/search/?api=1&query=${parsedLat},${parsedLng}`;
+      const fallbackMapsUrl = `https://www.google.com/maps/search/?api=1&query=${parsedLat},${parsedLng}`;
+      let mapsUrl = googleMapsUrl.trim();
+      if (mapsUrl && !/^https?:\/\//i.test(mapsUrl)) {
+        mapsUrl = `https://${mapsUrl}`;
+      }
+      if (mapsUrl) {
+        try {
+          new URL(mapsUrl);
+        } catch {
+          mapsUrl = fallbackMapsUrl;
+        }
+      } else {
+        mapsUrl = fallbackMapsUrl;
+      }
 
       let payload: any;
       if (isLocalImage && imageUri) {
@@ -214,12 +230,15 @@ export default function ManageLocationScreen() {
         formData.append("serviceTimes", JSON.stringify(serviceTimes));
 
         const filename = imageUri.split("/").pop() || "location_image.jpg";
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : "image/jpeg";
+        const cleanName = filename.split("?")[0] || "location_image.jpg";
+        const match = /\.(\w+)$/.exec(cleanName);
+        const ext = match ? match[1].toLowerCase() : "jpeg";
+        const type = ext === "jpg" ? "image/jpeg" : `image/${ext}`;
         formData.append("image", {
           uri: imageUri,
-          name: filename,
+          name: cleanName,
           type,
+          base64: imageBase64 ?? undefined,
         } as any);
 
         payload = formData;
@@ -254,6 +273,11 @@ export default function ManageLocationScreen() {
         router.back();
       }, 1200);
     } catch (err: any) {
+      console.error(
+        "[locations/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       const isOffline =
         !err?.response &&
         (err?.message?.includes("Network") ||
@@ -293,6 +317,11 @@ export default function ManageLocationScreen() {
         router.back();
       }, 1000);
     } catch (err: any) {
+      console.error(
+        "[locations/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       const isOffline =
         !err?.response &&
         (err?.message?.includes("Network") ||
@@ -451,52 +480,82 @@ export default function ManageLocationScreen() {
             />
           </View>
 
-          {/* Coordinates */}
-          <View style={styles.row}>
-            <View style={[styles.section, { flex: 1, marginRight: 8 }]}>
-              <Text
-                style={[
-                  styles.label,
-                  isDark ? styles.textLight : styles.textDark,
-                ]}
+          {/* Coordinates (Interactive Map Picker) */}
+          <View style={styles.section}>
+            <Text
+              style={[
+                styles.label,
+                isDark ? styles.textLight : styles.textDark,
+              ]}
+            >
+              Map Location
+            </Text>
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setMapPickerVisible(true);
+              }}
+              style={[
+                styles.input,
+                isDark ? styles.inputDark : styles.inputLight,
+                {
+                  height: "auto",
+                  minHeight: 56,
+                  paddingVertical: 12,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                },
+              ]}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  flex: 1,
+                }}
               >
-                Latitude
-              </Text>
-              <TextInput
-                value={latitude}
-                onChangeText={setLatitude}
-                keyboardType="numeric"
-                placeholder="9.0358"
-                placeholderTextColor={isDark ? "#64748b" : "#94a3b8"}
-                style={[
-                  styles.input,
-                  isDark ? styles.inputDark : styles.inputLight,
-                  isDark ? styles.textLight : styles.textDark,
-                ]}
+                <View
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    backgroundColor: "rgba(255, 103, 25, 0.14)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="map-outline" size={19} color={PRIMARY} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      { fontSize: 14.5, fontWeight: "600" },
+                      isDark ? styles.textLight : styles.textDark,
+                    ]}
+                  >
+                    Select Pin on Map
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      marginTop: 2,
+                      color: isDark ? "#a1a1aa" : "#64748b",
+                      fontVariant: ["tabular-nums"],
+                    }}
+                  >
+                    {(parseFloat(latitude) || 9.0358).toFixed(6)},{" "}
+                    {(parseFloat(longitude) || 38.7619).toFixed(6)}
+                  </Text>
+                </View>
+              </View>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={isDark ? "#71717a" : "#94a3b8"}
               />
-            </View>
-            <View style={[styles.section, { flex: 1, marginLeft: 8 }]}>
-              <Text
-                style={[
-                  styles.label,
-                  isDark ? styles.textLight : styles.textDark,
-                ]}
-              >
-                Longitude
-              </Text>
-              <TextInput
-                value={longitude}
-                onChangeText={setLongitude}
-                keyboardType="numeric"
-                placeholder="38.7619"
-                placeholderTextColor={isDark ? "#64748b" : "#94a3b8"}
-                style={[
-                  styles.input,
-                  isDark ? styles.inputDark : styles.inputLight,
-                  isDark ? styles.textLight : styles.textDark,
-                ]}
-              />
-            </View>
+            </Pressable>
           </View>
 
           {/* Google Maps URL */}
@@ -620,6 +679,30 @@ export default function ManageLocationScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      <MapCoordinatePickerModal
+        visible={mapPickerVisible}
+        initialCoordinates={{
+          lat: parseFloat(latitude) || 9.0358,
+          lng: parseFloat(longitude) || 38.7619,
+        }}
+        onSelect={({ lat, lng }) => {
+          setLatitude(String(lat));
+          setLongitude(String(lng));
+          const trimmed = googleMapsUrl.trim();
+          if (
+            !trimmed ||
+            trimmed.startsWith("https://www.google.com/maps/search/?api=1&query=")
+          ) {
+            setGoogleMapsUrl(
+              `https://www.google.com/maps/search/?api=1&query=${lat},${lng}`,
+            );
+          }
+        }}
+        onClose={() => setMapPickerVisible(false)}
+        isDark={isDark}
+        title="Pick Fellowship Location"
+      />
 
       <ConfirmModal
         visible={deleteModalVisible}

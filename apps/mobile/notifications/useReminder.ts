@@ -77,11 +77,6 @@ export function useReminder(target: ReminderTarget | null) {
 
       if (perm !== "granted") {
         setStatus("permission");
-        Toast.show({
-          type: "warning",
-          text1: "Notifications Off",
-          text2: "Enable notifications in settings to receive event reminders.",
-        });
         return;
       }
 
@@ -111,7 +106,7 @@ export function useReminder(target: ReminderTarget | null) {
       const chipsText = scheduled.map(formatOffsetLabel).join(" · ");
       Toast.show({
         type: "success",
-        text1: "Reminders Set 🔔",
+        text1: "Reminders Set",
         text2: chipsText,
       });
     } catch (err) {

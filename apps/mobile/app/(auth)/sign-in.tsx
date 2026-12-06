@@ -5,27 +5,35 @@ import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { formatErrorMessage } from "@/utils/alertUtils";
 import { zodResolver } from "@hookform/resolvers/zod";
+import { Image as ExpoImage } from "expo-image";
 import { useLocalSearchParams, useRouter } from "expo-router";
-import { useHeaderHeight } from "expo-router/react-navigation";
-import React, { useEffect, useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Controller, useForm } from "react-hook-form";
 import {
   Dimensions,
-  Image,
   Keyboard,
   KeyboardAvoidingView,
   Linking,
   Platform,
+  Pressable,
   ScrollView,
+  type ScrollViewInstance,
   Text,
   TextInput,
-  TouchableWithoutFeedback,
   View,
+  type ViewInstance,
 } from "react-native";
+import Animated, {
+  Easing,
+  useAnimatedStyle,
+  useReducedMotion,
+  useSharedValue,
+  withTiming,
+} from "react-native-reanimated";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { z } from "zod";
 
-const { height: SCREEN_HEIGHT } = Dimensions.get("window");
-const HEADER_HEIGHT = SCREEN_HEIGHT * 0.4;
+const CUBIC_EASE_OUT = Easing.bezier(0.22, 1, 0.36, 1);
 
 const phoneSchema = z.object({
   phoneNumber: z
@@ -71,7 +79,97 @@ export default function SignIn() {
 
   const { theme } = useTheme();
   const isDark = theme === "dark";
-  const headerHeight = useHeaderHeight();
+  const insets = useSafeAreaInsets();
+  const reducedMotion = useReducedMotion();
+  const [initialWindowHeight] = useState(() => Dimensions.get("window").height);
+
+  const rootContainerRef = useRef<ViewInstance | null>(null);
+  const scrollViewRef = useRef<ScrollViewInstance | null>(null);
+  const rootWindowTopRef = useRef<number>(0);
+  const actionBottomInFormRef = useRef<number>(210);
+
+  const heroBaseHeight = Math.round(initialWindowHeight * 0.4);
+  const minHeroHeight = Math.max(insets.top + 88, 124);
+  const maxHeroShrink = Math.max(0, heroBaseHeight - minHeroHeight);
+  const heroShrink = useSharedValue(0);
+
+  const updateKeyboardShift = useCallback(
+    (keyboardTopY: number | null, durationMs: number) => {
+      if (keyboardTopY === null) {
+        scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+        if (reducedMotion) {
+          heroShrink.value = 0;
+        } else {
+          heroShrink.value = withTiming(0, {
+            duration: durationMs,
+            easing: CUBIC_EASE_OUT,
+          });
+        }
+        return;
+      }
+
+      const BUTTON_CLEARANCE = 18;
+      const restingButtonBottomY =
+        rootWindowTopRef.current + heroBaseHeight + actionBottomInFormRef.current;
+      const neededShift = Math.max(
+        0,
+        restingButtonBottomY + BUTTON_CLEARANCE - keyboardTopY,
+      );
+      const targetHeroShrink = Math.min(neededShift, maxHeroShrink);
+      const remainingScroll = Math.max(0, neededShift - targetHeroShrink);
+
+      if (reducedMotion) {
+        heroShrink.value = targetHeroShrink;
+      } else {
+        heroShrink.value = withTiming(targetHeroShrink, {
+          duration: durationMs,
+          easing: CUBIC_EASE_OUT,
+        });
+      }
+
+      if (remainingScroll > 0) {
+        setTimeout(() => {
+          scrollViewRef.current?.scrollTo({ y: remainingScroll, animated: true });
+        }, 60);
+      }
+    },
+    [heroBaseHeight, maxHeroShrink, heroShrink, reducedMotion],
+  );
+
+  useEffect(() => {
+    const showEvent =
+      Platform.OS === "ios" ? "keyboardWillShow" : "keyboardDidShow";
+    const hideEvent =
+      Platform.OS === "ios" ? "keyboardWillHide" : "keyboardDidHide";
+
+    const showSub = Keyboard.addListener(showEvent, (e) => {
+      const screenY = e?.endCoordinates?.screenY;
+      const kbHeight = e?.endCoordinates?.height || 0;
+      const keyboardTopY =
+        typeof screenY === "number" && screenY > 0
+          ? screenY
+          : initialWindowHeight - kbHeight;
+
+      const durationMs =
+        Platform.OS === "ios" ? Math.max(e?.duration || 280, 260) : 320;
+      updateKeyboardShift(keyboardTopY, durationMs);
+    });
+
+    const hideSub = Keyboard.addListener(hideEvent, (e) => {
+      const durationMs =
+        Platform.OS === "ios" ? Math.max(e?.duration || 260, 240) : 280;
+      updateKeyboardShift(null, durationMs);
+    });
+
+    return () => {
+      showSub.remove();
+      hideSub.remove();
+    };
+  }, [initialWindowHeight, updateKeyboardShift]);
+
+  const heroAnimatedStyle = useAnimatedStyle(() => ({
+    height: heroBaseHeight - heroShrink.value,
+  }));
 
   const {
     control,
@@ -122,42 +220,60 @@ export default function SignIn() {
   };
 
   return (
-    <View className={`flex-1 ${isDark ? "bg-dark" : "bg-white"}`}>
-      <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-        <KeyboardAvoidingView
-          behavior={Platform.OS === "ios" ? "padding" : undefined}
-          style={{ flex: 1 }}
-          keyboardVerticalOffset={Platform.OS === "ios" ? headerHeight : 20}
-        >
-          <View
-            className="bg-primary relative overflow-hidden items-center justify-end"
-            style={{
-              height: HEADER_HEIGHT,
+    <View
+      ref={rootContainerRef}
+      onLayout={() => {
+        rootContainerRef.current?.measureInWindow((_x, y) => {
+          rootWindowTopRef.current = y;
+        });
+      }}
+      className={`flex-1 ${isDark ? "bg-dark" : "bg-white"}`}
+    >
+      <KeyboardAvoidingView
+        enabled={Platform.OS === "ios"}
+        behavior="padding"
+        style={{ flex: 1 }}
+        keyboardVerticalOffset={0}
+      >
+        <Animated.View
+          className="bg-primary relative overflow-hidden items-center justify-end"
+          style={[
+            heroAnimatedStyle,
+            {
               borderBottomLeftRadius: 40,
               borderBottomRightRadius: 40,
-            }}
+            },
+          ]}
+        >
+          <Pressable
+            onPress={Keyboard.dismiss}
+            accessible={false}
+            className="flex-1 w-full justify-end items-center pb-0"
           >
-            <View className="flex-1 w-full justify-end items-center pb-0">
-              <Image
-                source={require("@/assets/images/logo-white.png")}
-                style={{ width: "104%", height: "104%", marginBottom: -56 }}
-                resizeMode="contain"
-              />
-            </View>
-          </View>
+            <ExpoImage
+              source={require("@/assets/images/logo-cross-white.png")}
+              style={{ width: "96%", height: "96%", marginBottom: -26 }}
+              contentFit="contain"
+              transition={0}
+            />
+          </Pressable>
+        </Animated.View>
 
-          <ScrollView
-            contentContainerStyle={{
-              flexGrow: 1,
-              paddingBottom: 24,
-            }}
-            showsVerticalScrollIndicator={false}
-            keyboardShouldPersistTaps="handled"
-            keyboardDismissMode="on-drag"
+        <ScrollView
+          ref={scrollViewRef}
+          contentContainerStyle={{
+            flexGrow: 1,
+            paddingBottom: Math.max(insets.bottom, 24),
+          }}
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          keyboardDismissMode="on-drag"
+        >
+          <Pressable
+            onPress={Keyboard.dismiss}
+            accessible={false}
+            className={`flex-1 ${isDark ? "bg-dark" : "bg-white"} pt-8 px-6`}
           >
-            <View
-              className={`flex-1 ${isDark ? "bg-dark" : "bg-white"} pt-8 px-6`}
-            >
               <View className="flex-col gap-6">
                 <View>
                   <Text
@@ -240,7 +356,13 @@ export default function SignIn() {
                 </View>
               </View>
 
-              <View className="mt-8 mb-6">
+              <View
+                className="mt-8 mb-6"
+                onLayout={(e) => {
+                  actionBottomInFormRef.current =
+                    e.nativeEvent.layout.y + e.nativeEvent.layout.height;
+                }}
+              >
                 <AppButton
                   title="Continue"
                   onPress={() => handleSubmit(onSubmit)()}
@@ -283,10 +405,9 @@ export default function SignIn() {
                   </Text>
                 </View>
               </View>
-            </View>
+            </Pressable>
           </ScrollView>
         </KeyboardAvoidingView>
-      </TouchableWithoutFeedback>
 
       <NativeAlert
         visible={alertConfig.visible}

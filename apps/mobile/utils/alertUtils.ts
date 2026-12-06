@@ -103,7 +103,7 @@ export function formatErrorMessage(
   }
 
   // Short and clean custom message
-  if (raw && raw.length <= 60 && !raw.includes("status code") && !raw.includes("AxiosError")) {
+  if (raw && raw.length <= 200 && !raw.includes("status code") && !raw.includes("AxiosError")) {
     return {
       title: "Error",
       message: raw.endsWith(".") ? raw : `${raw}.`,

@@ -1,6 +1,5 @@
 import { devotionsService } from "@/services/devotionsService";
 import { Devotion } from "@/types/devotion.types";
-import { OFFLINE_DEVOTIONS } from "@/constants/offlineDevotions";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { create } from "zustand";
 import { createJSONStorage, persist } from "zustand/middleware";
@@ -21,29 +20,20 @@ interface DevotionsStore {
   createDevotion: (data: FormData | any) => Promise<Devotion>;
   updateDevotion: (id: string, data: FormData | any) => Promise<Devotion>;
   deleteDevotion: (id: string) => Promise<boolean>;
+  resetSessionState: () => void;
 }
 
 export const useDevotionsStore = create<DevotionsStore>()(
   persist(
     (set, get) => ({
-      devotionsList: OFFLINE_DEVOTIONS,
+      devotionsList: [],
       savedDevotions: [],
       readDevotions: [],
-      cachedDevotions: OFFLINE_DEVOTIONS.reduce<Record<string, Devotion>>(
-        (acc, item) => {
-          acc[item._id] = item;
-          return acc;
-        },
-        {},
-      ),
+      cachedDevotions: {},
       setDevotionsList: (devotions) => {
         const nextCached: Record<string, Devotion> = {
           ...get().cachedDevotions,
         };
-        // Always ensure OFFLINE_DEVOTIONS are accessible in cache
-        OFFLINE_DEVOTIONS.forEach((d) => {
-          if (d._id) nextCached[d._id] = d;
-        });
         devotions.forEach((d) => {
           if (d._id) nextCached[d._id] = d;
         });
@@ -99,8 +89,13 @@ export const useDevotionsStore = create<DevotionsStore>()(
           (d) => d._id === id || d.title === id,
         );
         if (inSaved) return inSaved;
-        return OFFLINE_DEVOTIONS.find((d) => d._id === id || d.title === id);
+        return undefined;
       },
+      resetSessionState: () =>
+        set({
+          savedDevotions: [],
+          readDevotions: [],
+        }),
 
       createDevotion: async (data: FormData | any) => {
         const newDevotion = await devotionsService.createDevotion(data);

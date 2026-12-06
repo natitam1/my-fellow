@@ -1,3 +1,4 @@
+import { PRIMARY } from "@/constants";
 import { Ionicons } from "@expo/vector-icons";
 import React from "react";
 import { Switch, Text, TouchableOpacity, View } from "react-native";
@@ -104,7 +105,7 @@ export const AlertCard = ({
           onValueChange={onToggle}
           trackColor={{
             false: isDark ? "#3A3A3C" : "#E2E8F0",
-            true: "#f97316",
+            true: PRIMARY,
           }}
           thumbColor="#fff"
           ios_backgroundColor={isDark ? "#3A3A3C" : "#E2E8F0"}

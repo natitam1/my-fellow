@@ -1,7 +1,6 @@
 import SignInPromptModal from "@/components/SignInPromptModal";
 import { NativeBackButton, Placeholder } from "@/components";
 import { PRIMARY } from "@/constants";
-import { OFFLINE_DEVOTIONS } from "@/constants/offlineDevotions";
 import {
   getBundledOfflineAudio,
   resolveDevotionAudioSource,
@@ -59,7 +58,7 @@ const DevotionDetail = () => {
   const [devotion, setDevotion] = useState<Devotion | null>(cachedDevotion || null);
   const [allDevotions, setAllDevotions] = useState<Devotion[]>(() => {
     const list = useDevotionsStore.getState().devotionsList;
-    return list && list.length > 0 ? list : OFFLINE_DEVOTIONS;
+    return list && list.length > 0 ? list : [];
   });
   const [loading, setLoading] = useState<boolean>(!cachedDevotion);
   const [isLiked, setIsLiked] = useState<boolean>(cachedDevotion?.isLiked || false);
@@ -130,6 +129,13 @@ const DevotionDetail = () => {
 
   const player = useAudioPlayer(audioSource);
   const status = useAudioPlayerStatus(player);
+  const isPlayingRef = React.useRef(false);
+  const currentTimeRef = React.useRef(0);
+
+  useEffect(() => {
+    isPlayingRef.current = status.playing;
+    currentTimeRef.current = status.currentTime;
+  }, [status.playing, status.currentTime]);
 
   useEffect(() => {
     return () => {
@@ -277,7 +283,10 @@ const DevotionDetail = () => {
       }
 
       if (mediaUrl) {
-        const mediaFile = folder + "audio.mp3";
+        const cleanUrl = mediaUrl.split("?")[0] || "";
+        const extMatch = /\.([a-zA-Z0-9]{2,5})$/.exec(cleanUrl);
+        const ext = extMatch ? `.${extMatch[1].toLowerCase()}` : ".mp3";
+        const mediaFile = `${folder}audio${ext}`;
         const mediaInfo = await FileSystem.getInfoAsync(mediaFile);
         if (!mediaInfo.exists) {
           const downloadResumable = FileSystem.createDownloadResumable(
@@ -288,7 +297,7 @@ const DevotionDetail = () => {
           );
           await downloadResumable.downloadAsync();
         }
-        if (!status.playing && status.currentTime === 0) {
+        if (!isPlayingRef.current && currentTimeRef.current === 0) {
           setAudioSource(mediaFile);
         }
         completedFiles++;

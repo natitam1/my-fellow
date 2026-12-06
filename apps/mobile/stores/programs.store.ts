@@ -83,7 +83,7 @@ export const useProgramsStore = create<ProgramsState>()(
           const sorted = sortPrograms(data || []);
           set({ programs: sorted, error: null });
         } catch (error: any) {
-          console.error("Failed to sync programs:", error);
+          console.warn("Failed to sync programs (keeping cached data):", error);
           if (!hasData) {
             set({ error: error.message || "Failed to fetch programs" });
           }

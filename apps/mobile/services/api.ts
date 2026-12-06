@@ -8,7 +8,7 @@ import type { File as ExpoFileType } from "expo-file-system";
 import * as SecureStore from "expo-secure-store";
 
 const DEFAULT_API_TIMEOUT_MS = 20_000;
-const UPLOAD_TIMEOUT_MS = 30_000;
+const UPLOAD_TIMEOUT_MS = 90_000;
 
 type UnauthorizedListener = () => void;
 const unauthorizedListeners = new Set<UnauthorizedListener>();
@@ -158,6 +158,9 @@ export function prepareFormDataForExpoFetch(formData: FormData): FormData {
         };
       }
     }
+    if (typeof (formData as any).entries !== "function") {
+      (formData as any).entries = () => parts;
+    }
   }
   return formData;
 }
@@ -244,6 +247,7 @@ const reactNativeFetchAdapter = async (
         json?.error ||
         `Request failed with status ${res.status}`,
     );
+    error.config = config;
     error.response = {
       status: res.status,
       statusText: res.statusText,

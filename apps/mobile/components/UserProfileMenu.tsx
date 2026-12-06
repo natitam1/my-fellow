@@ -1,3 +1,4 @@
+import { PRIMARY } from "@/constants";
 import { useAuth } from "@/context/AuthContext";
 import { useTheme } from "@/context/ThemeContext";
 import { JoinRequest, joinRequestService } from "@/services/joinRequestService";
@@ -300,7 +301,7 @@ const UserProfileMenu = () => {
             <Switch
               value={item.value}
               onValueChange={item.onToggle}
-              trackColor={{ false: "#d1d5db", true: "#ff6619" }}
+              trackColor={{ false: "#d1d5db", true: PRIMARY }}
               thumbColor="#ffffff"
               ios_backgroundColor="#d1d5db"
             />

@@ -4,6 +4,7 @@ import Constants, { ExecutionEnvironment } from "expo-constants";
 import { REMINDER_CHANNEL_ID } from "@/notifications/config";
 
 const isExpoGo =
+  Constants.appOwnership === "expo" ||
   Constants.executionEnvironment === ExecutionEnvironment.StoreClient;
 
 /**
@@ -12,17 +13,7 @@ const isExpoGo =
  */
 export const registerForPushNotificationsAsync = async (): Promise<string | undefined> => {
   try {
-    const { status: existingStatus } = await Notifications.getPermissionsAsync();
-    let finalStatus = existingStatus;
-
-    if (existingStatus !== "granted") {
-      const { status } = await Notifications.requestPermissionsAsync();
-      finalStatus = status;
-    }
-
-    if (finalStatus !== "granted") return;
-
-    if (Platform.OS === "android") {
+    if (Platform.OS === "android" && !isExpoGo) {
       await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
         name: "Event Reminders",
         importance: Notifications.AndroidImportance.HIGH,
@@ -30,6 +21,22 @@ export const registerForPushNotificationsAsync = async (): Promise<string | unde
         enableVibrate: true,
       });
     }
+
+    const { status: existingStatus } = await Notifications.getPermissionsAsync();
+    let finalStatus = existingStatus;
+
+    if (existingStatus !== "granted") {
+      const { status } = await Notifications.requestPermissionsAsync({
+        ios: {
+          allowAlert: true,
+          allowBadge: true,
+          allowSound: true,
+        },
+      });
+      finalStatus = status;
+    }
+
+    if (finalStatus !== "granted") return;
 
     if (isExpoGo) return;
 
@@ -49,10 +56,25 @@ export const registerForPushNotificationsAsync = async (): Promise<string | unde
  */
 export const ensureLocalNotificationPermissionAsync = async (): Promise<boolean> => {
   try {
+    if (Platform.OS === "android" && !isExpoGo) {
+      await Notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+        name: "Event Reminders",
+        importance: Notifications.AndroidImportance.HIGH,
+        vibrationPattern: [0, 250, 250, 250],
+        enableVibrate: true,
+      });
+    }
+
     const { status: existingStatus } = await Notifications.getPermissionsAsync();
     if (existingStatus === "granted") return true;
 
-    const { status } = await Notifications.requestPermissionsAsync();
+    const { status } = await Notifications.requestPermissionsAsync({
+      ios: {
+        allowAlert: true,
+        allowBadge: true,
+        allowSound: true,
+      },
+    });
     return status === "granted";
   } catch (e) {
     console.warn("[notificationService] Local permission check failed:", e);
@@ -124,6 +146,7 @@ export const scheduleNotification = async (
         data: { id },
         categoryIdentifier: "reminder",
         priority: Notifications.AndroidNotificationPriority.HIGH,
+        color: "#FF6719",
       },
       trigger,
     });

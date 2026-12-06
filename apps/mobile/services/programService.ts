@@ -16,7 +16,7 @@ export const programService = {
         image: program.image || "",
       })) as Program[];
     } catch (error) {
-      console.error("Error fetching programs:", error);
+      console.warn("Error fetching programs (offline/network):", error);
       throw error;
     }
   },

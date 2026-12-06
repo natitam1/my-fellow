@@ -1,5 +1,5 @@
 import { Program } from "@/types";
-import api from "./api";
+import api, { uploadFormData } from "./api";
 
 function unwrap<T>(res: any): T {
   if (res == null) return res;
@@ -20,10 +20,11 @@ export const fetchProgramsApi = async (): Promise<Program[]> => {
 };
 
 export const createProgramApi = async (data: FormData | any): Promise<Program> => {
-  const isFormData = data instanceof FormData;
-  const res = await api.post("/programs", data, {
-    headers: isFormData ? { "Content-Type": "multipart/form-data" } : undefined,
-  });
+  if (data instanceof FormData) {
+    const res = await uploadFormData<any>("/programs", data, "POST");
+    return unwrap<Program>(res);
+  }
+  const res = await api.post("/programs", data);
   return unwrap<Program>(res.data);
 };
 
@@ -31,10 +32,11 @@ export const updateProgramApi = async (
   id: string,
   data: FormData | any,
 ): Promise<Program> => {
-  const isFormData = data instanceof FormData;
-  const res = await api.put(`/programs/${id}`, data, {
-    headers: isFormData ? { "Content-Type": "multipart/form-data" } : undefined,
-  });
+  if (data instanceof FormData) {
+    const res = await uploadFormData<any>(`/programs/${id}`, data, "PUT");
+    return unwrap<Program>(res);
+  }
+  const res = await api.put(`/programs/${id}`, data);
   return unwrap<Program>(res.data);
 };
 

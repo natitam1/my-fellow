@@ -45,7 +45,7 @@ export function buildConfirmationCopy(scheduledOffsets: number[]) {
 
   const offsetLabels = scheduledOffsets.map(formatOffsetLabel).join(", ");
   return {
-    title: "Reminder set 🔔",
+    title: "Reminder set",
     body: `We'll remind you ${offsetLabels}.`,
   };
 }

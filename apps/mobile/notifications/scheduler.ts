@@ -126,6 +126,7 @@ export async function scheduleReminders(
           categoryIdentifier: target.categoryId ?? REMINDER_CATEGORY_ID,
           sound: "default",
           priority: Notifications.AndroidNotificationPriority.HIGH,
+          color: "#FF6719",
         },
         trigger: buildReminderTrigger(fireAt, repeats),
       });
@@ -171,6 +172,7 @@ export async function sendConfirmationNotification(
         categoryIdentifier: target.categoryId ?? REMINDER_CATEGORY_ID,
         sound: "default",
         priority: Notifications.AndroidNotificationPriority.HIGH,
+        color: "#FF6719",
       },
       trigger: null, // Immediate delivery
     });

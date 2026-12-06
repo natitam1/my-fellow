@@ -11,7 +11,7 @@ import {
 } from "@/types";
 import { isAxiosError } from "axios";
 import * as SecureStore from "expo-secure-store";
-import api from "./api";
+import api, { prepareFormDataForExpoFetch } from "./api";
 
 export const authService = {
   login: async (
@@ -79,11 +79,20 @@ export const authService = {
     try {
       const base = (api.defaults.baseURL ?? "").replace(/\/$/, "");
       const url = `${base}/auth/signup`;
+      const preparedBody = prepareFormDataForExpoFetch(formData);
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000);
 
-      const res = await fetch(url, {
-        method: "POST",
-        body: formData as any,
-      });
+      let res: Response;
+      try {
+        res = await fetch(url, {
+          method: "POST",
+          body: preparedBody as any,
+          signal: controller.signal,
+        });
+      } finally {
+        clearTimeout(timeoutId);
+      }
 
       if (!res.ok) {
         let message = `Registration failed: ${res.status}`;

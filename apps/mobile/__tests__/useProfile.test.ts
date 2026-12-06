@@ -86,4 +86,15 @@ describe("useProfile / resolveProfileSeed Unit Tests", () => {
 
     expect(result.data.handle).toBe("@ephraim_sound");
   });
+
+  it("resolves official @fellow account with zero streak and white banner mode", () => {
+    const result = resolveProfileSeed({ id: "fellow" }, undefined);
+
+    expect(result.isPlaceholder).toBe(false);
+    expect(result.data.handle).toBe("@fellow");
+    expect(result.data.fullName).toBe("Fellow");
+    expect(result.data.actorType).toBe("official");
+    expect(result.data.streakDays).toBe(0);
+    expect(result.data.banner).toBeNull();
+  });
 });

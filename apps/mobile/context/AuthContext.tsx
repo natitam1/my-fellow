@@ -3,10 +3,16 @@ import { queryClient } from "@/queries/queryClient";
 import api, { onUnauthorized } from "@/services/api";
 import { authService } from "@/services/authService";
 import { useCommunityStore } from "@/stores/community.store";
+import { useDevotionsStore } from "@/stores/devotions.store";
 import { useMarketplaceStore } from "@/stores/marketplace.store";
 import { useNotificationsStore } from "@/stores/notifications.store";
+import { usePaymentStore } from "@/stores/payment.store";
 import { useSignupStore } from "@/stores/signup.store";
+import { useStreakStore } from "@/stores/streak.store";
 import { useUserStore } from "@/stores/user.store";
+import { registerForPushNotificationsAsync } from "@/utils/notificationService";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
 import {
   ApiResponse,
   AuthContextType,
@@ -27,7 +33,7 @@ import {
 } from "@/types/auth.types";
 import * as SecureStore from "expo-secure-store";
 import { createContext, useContext, useEffect, useRef, useState } from "react";
-import { AppState } from "react-native";
+import { AppState, Platform } from "react-native";
 
 const FOREGROUND_SYNC_COOLDOWN_MS = 2 * 60 * 1000; // 2 minutes
 
@@ -37,7 +43,25 @@ function clearSessionCaches(): void {
   useSignupStore.getState().clear();
   useNotificationsStore.getState().clearAll();
   useMarketplaceStore.getState().clearCart();
-  useCommunityStore.getState().clearSearchHistory();
+  useCommunityStore.getState().clearUserSessionData();
+  useDevotionsStore.getState().resetSessionState();
+  useStreakStore.getState().resetStreak();
+  usePaymentStore.getState().clearPayments();
+  AsyncStorage.removeItem("my_fellow_blocked_user_ids").catch(() => {});
+}
+
+async function syncPushDeviceToken(): Promise<void> {
+  try {
+    const expoPushToken = await registerForPushNotificationsAsync();
+    if (!expoPushToken) return;
+    await api.put("/v1/me/push-devices", {
+      expoPushToken,
+      platform: Platform.OS,
+      appVersion: Constants.expoConfig?.version ?? null,
+    });
+  } catch {
+    // Non-blocking: push registration should never break auth flow
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -88,6 +112,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
             .getCurrentUser()
             .then((user) => {
               useUserStore.getState().setUser(user);
+              void syncPushDeviceToken();
             })
             .catch(async (err: unknown) => {
               const maybeErr = err as {
@@ -156,6 +181,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       useSignupStore.getState().clear();
+      void syncPushDeviceToken();
 
       return response;
     } catch (error) {
@@ -209,6 +235,7 @@ export const AuthProvider = ({ children }: AuthProviderProps) => {
       }
 
       useSignupStore.getState().clear();
+      void syncPushDeviceToken();
 
       return response;
     } catch (error) {

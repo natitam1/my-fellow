@@ -1,4 +1,4 @@
-import api from "@/services/api";
+import api, { uploadFormData } from "@/services/api";
 import { Team } from "@/types";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import * as FileSystem from "expo-file-system/legacy";
@@ -112,10 +112,20 @@ export const fetchTeams = async (forceRefresh = false): Promise<Team[]> => {
 };
 
 export const createTeamApi = async (data: FormData | any): Promise<Team> => {
-  const isFormData = data instanceof FormData;
-  const res = await api.post("/teams", data, {
-    headers: isFormData ? { "Content-Type": "multipart/form-data" } : undefined,
-  });
+  if (
+    data instanceof FormData ||
+    (Boolean(data) &&
+      typeof data === "object" &&
+      typeof (data as any).append === "function")
+  ) {
+    const res = await uploadFormData<any>("/teams", data, "POST");
+    const t = res?.data || res;
+    return {
+      ...t,
+      id: t._id || t.id,
+    };
+  }
+  const res = await api.post("/teams", data);
   const t = res.data?.data || res.data;
   return {
     ...t,
@@ -127,10 +137,20 @@ export const updateTeamApi = async (
   id: string,
   data: FormData | any,
 ): Promise<Team> => {
-  const isFormData = data instanceof FormData;
-  const res = await api.put(`/teams/${id}`, data, {
-    headers: isFormData ? { "Content-Type": "multipart/form-data" } : undefined,
-  });
+  if (
+    data instanceof FormData ||
+    (Boolean(data) &&
+      typeof data === "object" &&
+      typeof (data as any).append === "function")
+  ) {
+    const res = await uploadFormData<any>(`/teams/${id}`, data, "PUT");
+    const t = res?.data || res;
+    return {
+      ...t,
+      id: t._id || t.id || id,
+    };
+  }
+  const res = await api.put(`/teams/${id}`, data);
   const t = res.data?.data || res.data;
   return {
     ...t,

@@ -16,11 +16,13 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Image as ExpoImage } from "expo-image";
 import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
+import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Ionicons } from "@expo/vector-icons";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
 import { ConfirmModal } from "@/components/Modals/ConfirmModal";
 import { InfoModal } from "@/components/Modals/InfoModal";
+import { MapCoordinatePickerModal } from "@/components/Modals/MapCoordinatePickerModal";
 import { PRIMARY } from "@/constants";
 import { useTheme } from "@/context/ThemeContext";
 import { useIsAdmin } from "@/hooks/useIsAdmin";
@@ -49,6 +51,46 @@ const CATEGORY_PRESETS = [
   "Youth",
   "Special",
 ];
+
+const makeTimeDate = (hours: number, minutes: number): Date => {
+  const d = new Date();
+  d.setHours(hours, minutes, 0, 0);
+  return d;
+};
+
+const formatTime12h = (date: Date): string => {
+  let hours = date.getHours();
+  const minutes = date.getMinutes();
+  const ampm = hours >= 12 ? "PM" : "AM";
+  hours = hours % 12;
+  if (hours === 0) hours = 12;
+  const mins = minutes < 10 ? `0${minutes}` : `${minutes}`;
+  return `${hours}:${mins} ${ampm}`;
+};
+
+const parseSingleTime = (raw: string, fallback: Date): Date => {
+  const match = raw.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)?$/i);
+  if (!match) return fallback;
+  let hours = parseInt(match[1], 10);
+  const minutes = parseInt(match[2], 10);
+  const meridiem = match[3]?.toUpperCase();
+  if (meridiem === "PM" && hours < 12) hours += 12;
+  if (meridiem === "AM" && hours === 12) hours = 0;
+  if (isNaN(hours) || isNaN(minutes) || hours > 23 || minutes > 59) {
+    return fallback;
+  }
+  return makeTimeDate(hours, minutes);
+};
+
+const parseTimeRange = (timeStr: string): { start: Date; end: Date } => {
+  const defaultStart = makeTimeDate(17, 0);
+  const defaultEnd = makeTimeDate(19, 0);
+  if (!timeStr) return { start: defaultStart, end: defaultEnd };
+  const parts = timeStr.split(/\s*[-–—]\s*/);
+  const start = parseSingleTime(parts[0] || "", defaultStart);
+  const end = parseSingleTime(parts[1] || "", defaultEnd);
+  return { start, end };
+};
 
 export default function ManageProgramScreen() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -91,15 +133,24 @@ export default function ManageProgramScreen() {
 
   // Form states
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [isLocalImage, setIsLocalImage] = useState<boolean>(false);
   const [title, setTitle] = useState<string>("");
   const [description, setDescription] = useState<string>("");
   const [day, setDay] = useState<string>("Monday");
-  const [time, setTime] = useState<string>("");
+  const [startTime, setStartTime] = useState<Date>(() => makeTimeDate(17, 0));
+  const [endTime, setEndTime] = useState<Date>(() => makeTimeDate(19, 0));
+  const [activeTimePicker, setActiveTimePicker] = useState<
+    "start" | "end" | null
+  >(null);
+  const [time, setTime] = useState<string>(
+    () => `${formatTime12h(makeTimeDate(17, 0))} - ${formatTime12h(makeTimeDate(19, 0))}`,
+  );
   const [category, setCategory] = useState<string>("General");
   const [location, setLocation] = useState<string>("");
   const [latitude, setLatitude] = useState<string>("9.0358");
   const [longitude, setLongitude] = useState<string>("38.7619");
+  const [mapPickerVisible, setMapPickerVisible] = useState<boolean>(false);
 
   const [infoModal, setInfoModal] = useState<{
     visible: boolean;
@@ -129,7 +180,13 @@ export default function ManageProgramScreen() {
     setTitle(item.title || "");
     setDescription(item.description || "");
     setDay(item.day || "Monday");
-    setTime(item.time || "");
+    const parsedRange = parseTimeRange(item.time || "");
+    setStartTime(parsedRange.start);
+    setEndTime(parsedRange.end);
+    setTime(
+      item.time?.trim() ||
+        `${formatTime12h(parsedRange.start)} - ${formatTime12h(parsedRange.end)}`,
+    );
     setCategory(item.category || "General");
     setLocation(item.location || "");
     if (item.coordinates) {
@@ -163,14 +220,16 @@ export default function ManageProgramScreen() {
       }
 
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect: [16, 9],
         quality: 0.85,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         setImageUri(result.assets[0].uri);
+        setImageBase64(result.assets[0].base64 ?? null);
         setIsLocalImage(true);
       }
     } catch {
@@ -240,11 +299,13 @@ export default function ManageProgramScreen() {
         const filename = imageUri.split("/").pop() || "program_image.jpg";
         const cleanName = filename.split("?")[0] || "program_image.jpg";
         const match = /\.(\w+)$/.exec(cleanName);
-        const type = match ? `image/${match[1].toLowerCase()}` : "image/jpeg";
+        const ext = match ? match[1].toLowerCase() : "jpeg";
+        const type = ext === "jpg" ? "image/jpeg" : `image/${ext}`;
         formData.append("image", {
           uri: imageUri,
           name: cleanName,
           type,
+          base64: imageBase64 ?? undefined,
         } as any);
 
         payload = formData;
@@ -281,6 +342,11 @@ export default function ManageProgramScreen() {
         router.back();
       }, 1200);
     } catch (err: any) {
+      console.error(
+        "[programs/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       const isOffline =
         !err?.response &&
         (err?.message?.includes("Network") ||
@@ -339,6 +405,11 @@ export default function ManageProgramScreen() {
         router.back();
       }, 1000);
     } catch (err: any) {
+      console.error(
+        "[programs/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       const isOffline =
         !err?.response &&
         (err?.message?.includes("Network") ||
@@ -752,7 +823,7 @@ export default function ManageProgramScreen() {
             </ScrollView>
           </View>
 
-          {/* Time */}
+          {/* Time (Native Expo UI DateTimePicker) */}
           <View style={styles.section}>
             <Text
               style={[
@@ -762,27 +833,191 @@ export default function ManageProgramScreen() {
             >
               Time <Text style={styles.required}>*</Text>
             </Text>
-            <TextInput
-              value={time}
-              onChangeText={setTime}
-              onFocus={() => setFocusedField("time")}
-              onBlur={() => setFocusedField(null)}
-              placeholder="e.g. 5:00 PM - 8:00 PM"
-              placeholderTextColor={isDark ? "#52525b" : "#94a3b8"}
-              style={[
-                styles.input,
-                {
-                  color: isDark ? "#ffffff" : "#0f172a",
-                  borderColor:
-                    focusedField === "time"
-                      ? PRIMARY
-                      : isDark
-                        ? "#27272a"
-                        : "#cbd5e1",
-                  backgroundColor: isDark ? "#18181b" : "#ffffff",
-                },
-              ]}
-            />
+            <View style={{ flexDirection: "row", gap: 12 }}>
+              {/* Start Time */}
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: "600",
+                    marginBottom: 6,
+                    color: isDark ? "#a1a1aa" : "#64748b",
+                  }}
+                >
+                  Start Time
+                </Text>
+                {Platform.OS === "ios" ? (
+                  <View
+                    style={[
+                      styles.input,
+                      {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        paddingVertical: 6,
+                        borderColor: isDark ? "#27272a" : "#cbd5e1",
+                        backgroundColor: isDark ? "#18181b" : "#ffffff",
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="time-outline"
+                      size={18}
+                      color={PRIMARY}
+                      style={{ marginRight: 6 }}
+                    />
+                    <DateTimePicker
+                      value={startTime}
+                      mode="time"
+                      display="compact"
+                      accentColor={PRIMARY}
+                      onValueChange={(_, selected) => {
+                        if (selected) {
+                          setStartTime(selected);
+                          setTime(
+                            `${formatTime12h(selected)} - ${formatTime12h(endTime)}`,
+                          );
+                        }
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      Haptics.selectionAsync().catch(() => {});
+                      setActiveTimePicker("start");
+                    }}
+                    style={[
+                      styles.input,
+                      {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        borderColor:
+                          activeTimePicker === "start"
+                            ? PRIMARY
+                            : isDark
+                              ? "#27272a"
+                              : "#cbd5e1",
+                        backgroundColor: isDark ? "#18181b" : "#ffffff",
+                      },
+                    ]}
+                  >
+                    <View
+                      style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                    >
+                      <Ionicons name="time-outline" size={18} color={PRIMARY} />
+                      <Text
+                        style={{
+                          fontSize: 15,
+                          fontWeight: "600",
+                          color: isDark ? "#ffffff" : "#0f172a",
+                        }}
+                      >
+                        {formatTime12h(startTime)}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-down"
+                      size={16}
+                      color={isDark ? "#71717a" : "#94a3b8"}
+                    />
+                  </Pressable>
+                )}
+              </View>
+
+              {/* End Time */}
+              <View style={{ flex: 1 }}>
+                <Text
+                  style={{
+                    fontSize: 12,
+                    fontWeight: "600",
+                    marginBottom: 6,
+                    color: isDark ? "#a1a1aa" : "#64748b",
+                  }}
+                >
+                  End Time
+                </Text>
+                {Platform.OS === "ios" ? (
+                  <View
+                    style={[
+                      styles.input,
+                      {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        paddingVertical: 6,
+                        borderColor: isDark ? "#27272a" : "#cbd5e1",
+                        backgroundColor: isDark ? "#18181b" : "#ffffff",
+                      },
+                    ]}
+                  >
+                    <Ionicons
+                      name="time-outline"
+                      size={18}
+                      color={PRIMARY}
+                      style={{ marginRight: 6 }}
+                    />
+                    <DateTimePicker
+                      value={endTime}
+                      mode="time"
+                      display="compact"
+                      accentColor={PRIMARY}
+                      onValueChange={(_, selected) => {
+                        if (selected) {
+                          setEndTime(selected);
+                          setTime(
+                            `${formatTime12h(startTime)} - ${formatTime12h(selected)}`,
+                          );
+                        }
+                      }}
+                    />
+                  </View>
+                ) : (
+                  <Pressable
+                    onPress={() => {
+                      Haptics.selectionAsync().catch(() => {});
+                      setActiveTimePicker("end");
+                    }}
+                    style={[
+                      styles.input,
+                      {
+                        flexDirection: "row",
+                        alignItems: "center",
+                        justifyContent: "space-between",
+                        borderColor:
+                          activeTimePicker === "end"
+                            ? PRIMARY
+                            : isDark
+                              ? "#27272a"
+                              : "#cbd5e1",
+                        backgroundColor: isDark ? "#18181b" : "#ffffff",
+                      },
+                    ]}
+                  >
+                    <View
+                      style={{ flexDirection: "row", alignItems: "center", gap: 8 }}
+                    >
+                      <Ionicons name="time-outline" size={18} color={PRIMARY} />
+                      <Text
+                        style={{
+                          fontSize: 15,
+                          fontWeight: "600",
+                          color: isDark ? "#ffffff" : "#0f172a",
+                        }}
+                      >
+                        {formatTime12h(endTime)}
+                      </Text>
+                    </View>
+                    <Ionicons
+                      name="chevron-down"
+                      size={16}
+                      color={isDark ? "#71717a" : "#94a3b8"}
+                    />
+                  </Pressable>
+                )}
+              </View>
+            </View>
           </View>
 
           {/* Location / Venue */}
@@ -818,7 +1053,7 @@ export default function ManageProgramScreen() {
             />
           </View>
 
-          {/* Coordinates (Latitude & Longitude) */}
+          {/* Coordinates (Interactive Map Picker) */}
           <View style={styles.section}>
             <Text
               style={[
@@ -826,58 +1061,84 @@ export default function ManageProgramScreen() {
                 { color: isDark ? "#e4e4e7" : "#0f172a" },
               ]}
             >
-              Coordinates (Map Coordinates)
+              Map Location
             </Text>
-            <View style={styles.coordinatesRow}>
-              <View style={{ flex: 1 }}>
-                <TextInput
-                  value={latitude}
-                  onChangeText={setLatitude}
-                  onFocus={() => setFocusedField("latitude")}
-                  onBlur={() => setFocusedField(null)}
-                  keyboardType="numeric"
-                  placeholder="Latitude (e.g. 9.0358)"
-                  placeholderTextColor={isDark ? "#52525b" : "#94a3b8"}
-                  style={[
-                    styles.input,
-                    {
+            <Pressable
+              onPress={() => {
+                Haptics.selectionAsync().catch(() => {});
+                setMapPickerVisible(true);
+              }}
+              android_ripple={{
+                color: isDark
+                  ? "rgba(255, 255, 255, 0.08)"
+                  : "rgba(0, 0, 0, 0.05)",
+                borderless: false,
+                foreground: true,
+              }}
+              style={[
+                styles.input,
+                {
+                  height: "auto",
+                  minHeight: 56,
+                  paddingVertical: 12,
+                  flexDirection: "row",
+                  alignItems: "center",
+                  justifyContent: "space-between",
+                  borderColor: isDark ? "#27272a" : "#cbd5e1",
+                  backgroundColor: isDark ? "#18181b" : "#ffffff",
+                  overflow: "hidden",
+                },
+              ]}
+            >
+              <View
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: 12,
+                  flex: 1,
+                }}
+              >
+                <View
+                  style={{
+                    width: 38,
+                    height: 38,
+                    borderRadius: 19,
+                    backgroundColor: "rgba(255, 103, 25, 0.14)",
+                    alignItems: "center",
+                    justifyContent: "center",
+                  }}
+                >
+                  <Ionicons name="map-outline" size={19} color={PRIMARY} />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={{
+                      fontSize: 14.5,
+                      fontWeight: "600",
                       color: isDark ? "#ffffff" : "#0f172a",
-                      borderColor:
-                        focusedField === "latitude"
-                          ? PRIMARY
-                          : isDark
-                            ? "#27272a"
-                            : "#cbd5e1",
-                      backgroundColor: isDark ? "#18181b" : "#ffffff",
-                    },
-                  ]}
-                />
+                    }}
+                  >
+                    Select Pin on Map
+                  </Text>
+                  <Text
+                    style={{
+                      fontSize: 12.5,
+                      marginTop: 2,
+                      color: isDark ? "#a1a1aa" : "#64748b",
+                      fontVariant: ["tabular-nums"],
+                    }}
+                  >
+                    {(parseFloat(latitude) || 9.0358).toFixed(6)},{" "}
+                    {(parseFloat(longitude) || 38.7619).toFixed(6)}
+                  </Text>
+                </View>
               </View>
-              <View style={{ flex: 1 }}>
-                <TextInput
-                  value={longitude}
-                  onChangeText={setLongitude}
-                  onFocus={() => setFocusedField("longitude")}
-                  onBlur={() => setFocusedField(null)}
-                  keyboardType="numeric"
-                  placeholder="Longitude (e.g. 38.7619)"
-                  placeholderTextColor={isDark ? "#52525b" : "#94a3b8"}
-                  style={[
-                    styles.input,
-                    {
-                      color: isDark ? "#ffffff" : "#0f172a",
-                      borderColor:
-                        focusedField === "longitude"
-                          ? PRIMARY
-                          : isDark
-                            ? "#27272a"
-                            : "#cbd5e1",
-                      backgroundColor: isDark ? "#18181b" : "#ffffff",
-                    },
-                  ]}
-                />
-              </View>
-            </View>
+              <Ionicons
+                name="chevron-forward"
+                size={18}
+                color={isDark ? "#71717a" : "#94a3b8"}
+              />
+            </Pressable>
           </View>
 
           {/* Description */}
@@ -991,6 +1252,48 @@ export default function ManageProgramScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+
+      {/* Android Native Jetpack Compose Material 3 Time Picker Dialog */}
+      {Platform.OS === "android" && activeTimePicker && (
+        <DateTimePicker
+          value={activeTimePicker === "start" ? startTime : endTime}
+          mode="time"
+          presentation="dialog"
+          accentColor={PRIMARY}
+          onValueChange={(_, selected) => {
+            if (selected) {
+              if (activeTimePicker === "start") {
+                setStartTime(selected);
+                setTime(
+                  `${formatTime12h(selected)} - ${formatTime12h(endTime)}`,
+                );
+              } else {
+                setEndTime(selected);
+                setTime(
+                  `${formatTime12h(startTime)} - ${formatTime12h(selected)}`,
+                );
+              }
+            }
+            setActiveTimePicker(null);
+          }}
+          onDismiss={() => setActiveTimePicker(null)}
+        />
+      )}
+
+      <MapCoordinatePickerModal
+        visible={mapPickerVisible}
+        initialCoordinates={{
+          lat: parseFloat(latitude) || 9.0358,
+          lng: parseFloat(longitude) || 38.7619,
+        }}
+        onSelect={({ lat, lng }) => {
+          setLatitude(String(lat));
+          setLongitude(String(lng));
+        }}
+        onClose={() => setMapPickerVisible(false)}
+        isDark={isDark}
+        title="Pick Program Location"
+      />
 
       <ConfirmModal
         visible={deleteModalVisible}

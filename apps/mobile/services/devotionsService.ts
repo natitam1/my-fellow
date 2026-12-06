@@ -4,7 +4,6 @@ import {
   DevotionType,
   SingleDevotionResponse,
 } from "@/types/devotion.types";
-import { OFFLINE_DEVOTIONS } from "@/constants/offlineDevotions";
 import { cache } from "@/utils/cache";
 import api from "./api";
 
@@ -69,10 +68,9 @@ export const devotionsService = {
       if (cached && cached.data && cached.data.length > 0) {
         return cached;
       }
-      // Return offline bundled devotions as reliable offline fallback
       return {
-        success: true,
-        data: OFFLINE_DEVOTIONS,
+        success: false,
+        data: [],
       };
     }
   },
@@ -89,19 +87,9 @@ export const devotionsService = {
       }
       return response.data;
     } catch (error) {
-      console.log(`Network error fetching devotion ${id}, checking cache/offline data`);
+      console.log(`Network error fetching devotion ${id}, checking cache`);
       const cached = await cache.get<SingleDevotionResponse>(key);
       if (cached && cached.data) return cached;
-
-      const offlineMatch = OFFLINE_DEVOTIONS.find(
-        (d) => d._id === id || d.title === id,
-      );
-      if (offlineMatch) {
-        return {
-          success: true,
-          data: offlineMatch,
-        };
-      }
 
       return {
         success: false,

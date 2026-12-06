@@ -437,12 +437,6 @@ export default function WeeklyPrograms() {
       try {
         const permission = await ensurePermission();
         if (permission !== "granted") {
-          setInfoModal({
-            title: "Notifications Off",
-            message:
-              "Enable notifications in your device settings to receive program reminders.",
-            type: "info",
-          });
           return;
         }
 
@@ -586,14 +580,6 @@ export default function WeeklyPrograms() {
   const ListHeader = useMemo(
     () => (
       <View style={{ paddingTop: 16, paddingBottom: 16 }}>
-        <Text
-          className={`text-base leading-6 mb-4 ${
-            isDark ? "text-gray-400" : "text-gray-500"
-          }`}
-        >
-          Discover our weekly gatherings. Tap the location to get directions.
-        </Text>
-
         <ScrollView
           horizontal
           showsHorizontalScrollIndicator={false}
@@ -660,7 +646,7 @@ export default function WeeklyPrograms() {
       />
       <StatusBar style={isDark ? "light" : "dark"} />
 
-      <View className={`flex-1 ${isDark ? "bg-[#0A0A0A]" : "bg-[#f8fafc]"}`}>
+      <View className={`flex-1 ${isDark ? "bg-[#0A0A0A]" : "bg-white"}`}>
         {/* Fixed, rock-solid ScreenHeader */}
         <ScreenHeader
           title="Programs"

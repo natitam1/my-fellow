@@ -73,6 +73,17 @@ export function ProfileLink({
     pressed.value = withTiming(0, { duration: 110 });
   };
 
+  const cleanIdentifier = (user.id || user.username || user.name || "")
+    .replace(/^@/, "")
+    .toLowerCase();
+  const isOfficialAccount = [
+    "fellow",
+    "user-fellowship",
+    "4kilofellowship",
+    "4kilo_fellowship",
+    "aau4kilofellowship",
+  ].includes(cleanIdentifier);
+
   const fallbackUrl = getPrefilledAvatar(
     user.id || user.name || user.username || "fellow"
   );
@@ -82,11 +93,12 @@ export function ProfileLink({
     setImgError(false);
   }, [user.avatarUrl]);
 
-  const resolvedAvatar =
-    !imgError &&
-    user.avatarUrl &&
-    typeof user.avatarUrl === "string" &&
-    user.avatarUrl.trim() !== ""
+  const resolvedAvatar = isOfficialAccount
+    ? require("@/assets/images/logo-primary.png")
+    : !imgError &&
+      user.avatarUrl &&
+      typeof user.avatarUrl === "string" &&
+      user.avatarUrl.trim() !== ""
       ? user.avatarUrl.trim()
       : !imgError && typeof user.avatarUrl === "object" && user.avatarUrl !== null
       ? user.avatarUrl
@@ -108,9 +120,9 @@ export function ProfileLink({
   const hitSlopPadding = Math.max(0, (44 - size) / 2);
 
   const routeParams: Record<string, string> = {
-    id: user.id || "user-fellowship",
-    name: user.name || "",
-    username: user.username || "",
+    id: isOfficialAccount ? "fellow" : user.id || "user-fellowship",
+    name: isOfficialAccount ? "Fellow" : user.name || "",
+    username: isOfficialAccount ? "fellow" : user.username || "",
     avatar: typeof resolvedAvatar === "string" ? resolvedAvatar : "",
     blurhash: user.blurhash || "",
     team: user.team || "",
@@ -136,31 +148,40 @@ export function ProfileLink({
           height: size,
           borderRadius: size / 2,
           overflow: "hidden",
-          backgroundColor: "#ffedd5",
+          backgroundColor: isOfficialAccount ? "#ffffff" : "#ffedd5",
+          borderWidth: isOfficialAccount ? StyleSheet.hairlineWidth : 0,
+          borderColor: isOfficialAccount ? "rgba(15, 23, 42, 0.12)" : "transparent",
           alignItems: "center",
           justifyContent: "center",
+          padding: isOfficialAccount ? Math.max(3, Math.round(size * 0.1)) : 0,
         }}
         collapsable={false}
       >
         {/* Instant Letter Avatar Fallback - always present underneath or when network fails */}
-        <Text
-          style={{
-            fontSize: Math.round(size * 0.42),
-            fontWeight: "700",
-            color: PRIMARY,
-            position: "absolute",
-          }}
-        >
-          {initialLetter}
-        </Text>
+        {!isOfficialAccount && (
+          <Text
+            style={{
+              fontSize: Math.round(size * 0.42),
+              fontWeight: "700",
+              color: PRIMARY,
+              position: "absolute",
+            }}
+          >
+            {initialLetter}
+          </Text>
+        )}
 
         <Image
           source={avatarSource}
           placeholder={user.blurhash ? { blurhash: user.blurhash } : undefined}
           cachePolicy="memory-disk"
-          contentFit="cover"
+          contentFit={isOfficialAccount ? "contain" : "cover"}
           onError={() => setImgError(true)}
-          style={{ width: size, height: size, borderRadius: size / 2 }}
+          style={
+            isOfficialAccount
+              ? { width: "100%", height: "100%" }
+              : { width: size, height: size, borderRadius: size / 2 }
+          }
           transition={150}
         />
       </View>

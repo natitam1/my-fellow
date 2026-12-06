@@ -19,6 +19,7 @@ import * as ImagePicker from "expo-image-picker";
 import * as Haptics from "expo-haptics";
 import { DateTimePicker } from "@expo/ui/community/datetime-picker";
 import { Host, Switch } from "@expo/ui";
+import { Switch as ComposeSwitch } from "@expo/ui/jetpack-compose";
 import { Ionicons } from "@expo/vector-icons";
 
 import { ScreenHeader } from "@/components/ScreenHeader";
@@ -82,6 +83,7 @@ export default function ManageEventScreen() {
 
   // Form states
   const [imageUri, setImageUri] = useState<string | null>(null);
+  const [imageBase64, setImageBase64] = useState<string | null>(null);
   const [isLocalImage, setIsLocalImage] = useState<boolean>(false);
   const [title, setTitle] = useState<string>("");
   const [shortDescription, setShortDescription] = useState<string>("");
@@ -177,14 +179,15 @@ export default function ManageEventScreen() {
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       const result = await ImagePicker.launchImageLibraryAsync({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
-        aspect: [16, 9],
         quality: 0.85,
+        base64: true,
       });
 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         setImageUri(result.assets[0].uri);
+        setImageBase64(result.assets[0].base64 ?? null);
         setIsLocalImage(true);
       }
     } catch {
@@ -326,13 +329,16 @@ export default function ManageEventScreen() {
       if (isLocalImage && imageUri) {
         const formData = new FormData();
         const filename = imageUri.split("/").pop() || "event-banner.jpg";
-        const match = /\.(\w+)$/.exec(filename);
-        const type = match ? `image/${match[1]}` : "image/jpeg";
+        const cleanName = filename.split("?")[0] || "event-banner.jpg";
+        const match = /\.(\w+)$/.exec(cleanName);
+        const ext = match ? match[1].toLowerCase() : "jpeg";
+        const type = ext === "jpg" ? "image/jpeg" : `image/${ext}`;
 
         formData.append("image", {
           uri: imageUri,
-          name: filename,
+          name: cleanName,
           type,
+          base64: imageBase64 ?? undefined,
         } as any);
 
         Object.keys(payload).forEach((key) => {
@@ -365,6 +371,11 @@ export default function ManageEventScreen() {
       await fetchEvents();
       router.back();
     } catch (err: any) {
+      console.error(
+        "[events/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       setInfoModal({
         visible: true,
         title: isEditing ? "Update Failed" : "Create Failed",
@@ -399,6 +410,11 @@ export default function ManageEventScreen() {
         });
       }
     } catch (err: any) {
+      console.error(
+        "[events/manage] Save failed:",
+        err?.response?.status,
+        err?.response?.data || err?.message || err,
+      );
       setInfoModal({
         visible: true,
         title: "Delete Failed",
@@ -627,7 +643,7 @@ export default function ManageEventScreen() {
                       { color: isDark ? "#a1a1aa" : "#64748b" },
                     ]}
                   >
-                    Recommended aspect ratio 16:9 • High resolution
+                    Recommended portrait 4:5 • High resolution
                   </Text>
                 </Pressable>
               </View>
@@ -1024,15 +1040,33 @@ export default function ManageEventScreen() {
               </View>
 
               <Host matchContents>
-                <Switch
-                  value={isPublished}
-                  onValueChange={(val) => {
-                    Haptics.impactAsync(
-                      Haptics.ImpactFeedbackStyle.Light,
-                    ).catch(() => {});
-                    setIsPublished(val);
-                  }}
-                />
+                {Platform.OS === "android" ? (
+                  <ComposeSwitch
+                    value={isPublished}
+                    onCheckedChange={(val) => {
+                      Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light,
+                      ).catch(() => {});
+                      setIsPublished(val);
+                    }}
+                    colors={{
+                      checkedTrackColor: PRIMARY,
+                      checkedThumbColor: "#ffffff",
+                      uncheckedTrackColor: isDark ? "#27272a" : "#e2e8f0",
+                      uncheckedThumbColor: "#ffffff",
+                    }}
+                  />
+                ) : (
+                  <Switch
+                    value={isPublished}
+                    onValueChange={(val) => {
+                      Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light,
+                      ).catch(() => {});
+                      setIsPublished(val);
+                    }}
+                  />
+                )}
               </Host>
             </View>
 
@@ -1143,15 +1177,33 @@ export default function ManageEventScreen() {
               </View>
 
               <Host matchContents>
-                <Switch
-                  value={enableScheduling}
-                  onValueChange={(val) => {
-                    Haptics.impactAsync(
-                      Haptics.ImpactFeedbackStyle.Light,
-                    ).catch(() => {});
-                    setEnableScheduling(val);
-                  }}
-                />
+                {Platform.OS === "android" ? (
+                  <ComposeSwitch
+                    value={enableScheduling}
+                    onCheckedChange={(val) => {
+                      Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light,
+                      ).catch(() => {});
+                      setEnableScheduling(val);
+                    }}
+                    colors={{
+                      checkedTrackColor: PRIMARY,
+                      checkedThumbColor: "#ffffff",
+                      uncheckedTrackColor: isDark ? "#27272a" : "#e2e8f0",
+                      uncheckedThumbColor: "#ffffff",
+                    }}
+                  />
+                ) : (
+                  <Switch
+                    value={enableScheduling}
+                    onValueChange={(val) => {
+                      Haptics.impactAsync(
+                        Haptics.ImpactFeedbackStyle.Light,
+                      ).catch(() => {});
+                      setEnableScheduling(val);
+                    }}
+                  />
+                )}
               </Host>
             </View>
 
@@ -1374,7 +1426,9 @@ const styles = StyleSheet.create({
   },
   imagePreviewContainer: {
     width: "100%",
-    aspectRatio: 16 / 9,
+    aspectRatio: 4 / 5,
+    maxHeight: 380,
+    alignSelf: "center",
     borderRadius: 16,
     overflow: "hidden",
     position: "relative",
@@ -1422,7 +1476,9 @@ const styles = StyleSheet.create({
   },
   uploadPlaceholderContainer: {
     width: "100%",
-    aspectRatio: 16 / 9,
+    aspectRatio: 4 / 5,
+    maxHeight: 340,
+    alignSelf: "center",
     borderRadius: 16,
     borderWidth: 2,
     borderStyle: "dashed",
@@ -1448,6 +1504,7 @@ const styles = StyleSheet.create({
     fontSize: 15,
     fontWeight: "700",
     marginBottom: 4,
+    textAlign: "center",
   },
   uploadSubtitle: {
     fontSize: 12,

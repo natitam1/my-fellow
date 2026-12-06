@@ -304,7 +304,7 @@ export default function EventDetails() {
     try {
       const eventId = ev._id || ev.id;
       const eventLink = Linking.createURL(`events/${eventId}`);
-      const shareMessage = `🔥 ${ev.title}\n\n${ev.shortDescription || ""}\n\n👉 View event: ${eventLink}\n\n#MyFellow #AAUECSF`;
+      const shareMessage = `${ev.title}\n\n${ev.shortDescription || ""}\n\nView event: ${eventLink}\n\n#MyFellow #AAUECSF`;
 
       await Share.share(
         {
@@ -727,7 +727,7 @@ export default function EventDetails() {
           showsVerticalScrollIndicator={false}
           contentContainerStyle={{
             flexGrow: 1,
-            paddingBottom: Math.max(bottom, 24) + 16,
+            paddingBottom: 24,
           }}
         >
           <View style={{ flex: 1 }}>
@@ -1029,39 +1029,31 @@ export default function EventDetails() {
               </View>
             )}
           </View>
+        </ScrollView>
 
-          {/* Action Button at the very bottom of the event page */}
-          <TouchableOpacity
-            activeOpacity={1}
-            disabled={isButtonDisabled}
-            onPress={() => {
-              if (isExpired) {
-                Alert.alert("Event Ended", "This event has already ended. Registration and reminders are closed.");
-                return;
-              }
-              Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-              if (isNotifyCta) {
-                if (reminder.status === "active") {
-                  reminder.openSheet();
-                } else if (reminder.status === "permission") {
-                  reminder.openNotificationSettings();
-                } else {
-                  reminder.enable();
-                }
-              } else {
-                handleCta();
-              }
-            }}
+        {/* Sticky Bottom Action Button */}
+        <View
+          style={{
+            paddingTop: 12,
+            paddingBottom: Math.max(bottom, 16),
+            borderTopWidth: StyleSheet.hairlineWidth,
+            borderTopColor: isDark ? "#27272a" : "#e2e8f0",
+            backgroundColor: isDark ? "#1A1A1B" : "#ffffff",
+          }}
+        >
+          <View
             style={{
               width: "100%",
               height: 52,
-              borderRadius: 26,
-              marginTop: 24,
-              flexDirection: "row",
-              alignItems: "center",
-              justifyContent: "center",
-              gap: 8,
-              backgroundColor: isClicked ? "transparent" : isExpired ? (isDark ? "#3f3f46" : "#cbd5e1") : PRIMARY,
+              borderRadius: 999,
+              overflow: "hidden",
+              backgroundColor: isClicked
+                ? "transparent"
+                : isExpired
+                ? isDark
+                  ? "#3f3f46"
+                  : "#cbd5e1"
+                : PRIMARY,
               borderWidth: isClicked ? 1.5 : 0,
               borderColor: isClicked
                 ? isDark
@@ -1071,69 +1063,113 @@ export default function EventDetails() {
               opacity: isButtonDisabled ? 0.65 : 1,
               shadowColor: isClicked ? "transparent" : PRIMARY,
               shadowOffset: { width: 0, height: 3 },
-              shadowOpacity: isClicked ? 0 : 0.3,
+              shadowOpacity: isClicked ? 0 : 0.25,
               shadowRadius: 6,
               elevation: isClicked ? 0 : 3,
             }}
           >
-            {registering || unregistering || (isNotifyCta && reminder.status === "loading") ? (
-              <ActivityIndicator color={isClicked ? (isDark ? "#a1a1aa" : "#64748b") : "white"} size="small" />
-            ) : (
-              <View
-                style={{
+            <Pressable
+              disabled={isButtonDisabled}
+              onPress={() => {
+                if (isExpired) {
+                  Alert.alert(
+                    "Event Ended",
+                    "This event has already ended. Registration and reminders are closed.",
+                  );
+                  return;
+                }
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(
+                  () => {},
+                );
+                if (isNotifyCta) {
+                  if (reminder.status === "active") {
+                    reminder.openSheet();
+                  } else if (reminder.status === "permission") {
+                    reminder.openNotificationSettings();
+                  } else {
+                    reminder.enable();
+                  }
+                } else {
+                  handleCta();
+                }
+              }}
+              android_ripple={{
+                color: isClicked
+                  ? isDark
+                    ? "rgba(255,255,255,0.12)"
+                    : "rgba(0,0,0,0.08)"
+                  : "rgba(255,255,255,0.25)",
+                borderless: false,
+              }}
+              style={({ pressed }) => [
+                {
+                  width: "100%",
+                  height: "100%",
                   flexDirection: "row",
                   alignItems: "center",
                   justifyContent: "center",
                   gap: 8,
-                }}
-              >
-                <Text
-                  style={{
-                    fontSize: 16,
-                    fontWeight: "700",
-                    letterSpacing: -0.2,
-                    color: isClicked
-                      ? isDark
-                        ? "#a1a1aa"
-                        : "#64748b"
-                      : "#ffffff",
-                    includeFontPadding: false,
-                    textAlignVertical: "center",
-                  }}
-                >
-                  {resolvedDisplayLabel}
-                </Text>
-                {isRegisterCta && isRegisteredForThisEvent ? (
-                  <Ionicons
-                    name="checkmark-circle"
-                    size={20}
-                    color={isDark ? "#4ade80" : "#16a34a"}
-                  />
-                ) : isNotifyCta ? (
-                  <Ionicons
-                    name={
-                      reminder.status === "active"
-                        ? "notifications"
-                        : reminder.status === "permission"
-                        ? "notifications-off-outline"
-                        : "notifications-outline"
-                    }
-                    size={20}
-                    color={
-                      isClicked
+                },
+                pressed && Platform.OS === "ios" && { opacity: 0.78 },
+              ]}
+            >
+              {registering ||
+              unregistering ||
+              (isNotifyCta && reminder.status === "loading") ? (
+                <ActivityIndicator
+                  color={isClicked ? (isDark ? "#a1a1aa" : "#64748b") : "white"}
+                  size="small"
+                />
+              ) : (
+                <>
+                  <Text
+                    style={{
+                      fontSize: 16,
+                      fontWeight: "700",
+                      letterSpacing: -0.2,
+                      color: isClicked
                         ? isDark
                           ? "#a1a1aa"
                           : "#64748b"
-                        : "white"
-                    }
-                  />
-                ) : (
-                  <Ionicons name="arrow-forward" size={20} color="white" />
-                )}
-              </View>
-            )}
-          </TouchableOpacity>
-        </ScrollView>
+                        : "#ffffff",
+                      includeFontPadding: false,
+                      textAlignVertical: "center",
+                    }}
+                  >
+                    {resolvedDisplayLabel}
+                  </Text>
+                  {isRegisterCta && isRegisteredForThisEvent ? (
+                    <Ionicons
+                      name="checkmark-circle"
+                      size={20}
+                      color={isDark ? "#4ade80" : "#16a34a"}
+                    />
+                  ) : isNotifyCta ? (
+                    <Ionicons
+                      name={
+                        reminder.status === "active"
+                          ? "notifications"
+                          : reminder.status === "permission"
+                          ? "notifications-off-outline"
+                          : "notifications-outline"
+                      }
+                      size={20}
+                      color={
+                        isClicked
+                          ? isDark
+                            ? "#a1a1aa"
+                            : "#64748b"
+                          : "white"
+                      }
+                    />
+                  ) : (
+                    <Ionicons name="arrow-forward" size={20} color="white" />
+                  )}
+                </>
+              )}
+            </Pressable>
+          </View>
+        </View>
       </View>
       <RegistrationModal
         visible={modalVisible}

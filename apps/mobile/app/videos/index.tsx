@@ -1,6 +1,6 @@
 import { VideoItem, VideoPlayerModal } from "@/components";
 import { PRIMARY } from "@/constants";
-import { Video, DEFAULT_VIDEOS } from "@/constants/videos";
+import { Video } from "@/constants/videos";
 import { useTheme } from "@/context/ThemeContext";
 import { useCanPublishVideos } from "@/hooks/useCanPublishVideos";
 import { socialApi } from "@/services/socialApi";
@@ -23,17 +23,17 @@ export default function VideosScreen() {
   const insets = useSafeAreaInsets();
   const router = useRouter();
   const canPublish = useCanPublishVideos();
-  const [videos, setVideos] = useState<Video[]>(DEFAULT_VIDEOS);
+  const [videos, setVideos] = useState<Video[]>([]);
   const [selected, setSelected] = useState<Video | null>(null);
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     try {
       const res = await socialApi.getContentVideos();
-      setVideos(res && res.length > 0 ? res : DEFAULT_VIDEOS);
+      setVideos(Array.isArray(res) ? res : []);
     } catch {
-      setVideos(DEFAULT_VIDEOS);
+      setVideos([]);
     } finally {
       setLoading(false);
       setRefreshing(false);

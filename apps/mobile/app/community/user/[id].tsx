@@ -24,10 +24,8 @@ import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  Alert,
   Animated,
   Dimensions,
-  Linking,
   Platform,
   Pressable,
   ScrollView,
@@ -41,6 +39,11 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { TabView, TabBar } from "react-native-tab-view";
 
 const { width: SCREEN_WIDTH, height: SCREEN_HEIGHT } = Dimensions.get("window");
+const OFFICIAL_LOGO = require("@/assets/images/logo-primary.png");
+
+const OFFICIAL_BANNER_VERSE =
+  "¹³ ስለዚህ ልባችሁን አዘጋጁ፤ ራሳችሁንም ግዙ፤ ተስፋችሁን ኢየሱስ ክርስቶስ ሲገለጥ ለእናንተ በሚሰጠው ጸጋ ላይ ሙሉ በሙሉ አድርጉ።";
+const OFFICIAL_BANNER_REFERENCE = "1ኛ የጴጥሮስ መልእክት 1:13";
 
 const TAB_ROUTES = [
   { key: "posts", title: "Reflections" },
@@ -85,9 +88,27 @@ export default function MemberProfileScreen() {
   const [ministries, setMinistries] = useState<any[]>([]);
   const [fetchedAuthorPosts, setFetchedAuthorPosts] = useState<CommunityPost[]>([]);
   const [fetchedLikedPosts, setFetchedLikedPosts] = useState<CommunityPost[]>([]);
+  const [isLoadingPosts, setIsLoadingPosts] = useState(true);
+  const [isLoadingLikes, setIsLoadingLikes] = useState(true);
+
+  const cleanHandleLower = (currentMember.handle || "")
+    .replace(/^@/, "")
+    .toLowerCase();
+  const cleanParamLower = (params.id || "")
+    .replace(/^@/, "")
+    .toLowerCase();
+  const isOfficialAccount =
+    currentMember.actorType === "official" ||
+    cleanHandleLower === "fellow" ||
+    cleanParamLower === "fellow" ||
+    cleanParamLower === "user-fellowship" ||
+    cleanParamLower === "4kilofellowship" ||
+    cleanParamLower === "4kilo_fellowship" ||
+    cleanParamLower === "aau4kilofellowship";
 
   const isOwnProfile = Boolean(
-    user?.id &&
+    !isOfficialAccount &&
+      user?.id &&
       (currentMember.id === user.id ||
         (user.telegramUserName &&
           currentMember.handle.replace(/^@/, "").toLowerCase() ===
@@ -122,6 +143,9 @@ export default function MemberProfileScreen() {
           })
           .catch(() => {});
 
+        setIsLoadingPosts(true);
+        setIsLoadingLikes(true);
+
         // Fetch actor posts
         socialApi
           .getActorPosts(cleanParam)
@@ -140,6 +164,7 @@ export default function MemberProfileScreen() {
                 });
               }
             }
+            setIsLoadingPosts(false);
           })
           .catch(() => {
             socialApi
@@ -150,9 +175,12 @@ export default function MemberProfileScreen() {
                   setFetchedAuthorPosts(mapped);
                 }
               })
-              .catch(() => {});
+              .catch(() => {})
+              .finally(() => setIsLoadingPosts(false));
           });
       } else {
+        setIsLoadingPosts(true);
+        setIsLoadingLikes(true);
         fetchUserProfile(memberId);
 
         socialApi
@@ -173,7 +201,8 @@ export default function MemberProfileScreen() {
               }
             }
           })
-          .catch(() => {});
+          .catch(() => {})
+          .finally(() => setIsLoadingPosts(false));
       }
 
       socialApi
@@ -194,7 +223,8 @@ export default function MemberProfileScreen() {
             }
           }
         })
-        .catch(() => {});
+        .catch(() => {})
+        .finally(() => setIsLoadingLikes(false));
 
       socialApi
         .getUserHighlights(memberId)
@@ -270,11 +300,20 @@ export default function MemberProfileScreen() {
   });
 
 
-  const textColor = isDark ? "#ffffff" : "#0f172a";
-  const mutedColor = isDark ? "#94a3b8" : "#64748b";
-  const borderColor = isDark ? "#27272a" : "#e2e8f0";
-  const bg = isDark ? "#09090b" : "#ffffff";
-  const cardBg = isDark ? "#18181b" : "#f8fafc";
+  // Graphite neutral ramp (unslop tokens) + single brand accent
+  const bg = isDark ? "#141415" : "#fafafa";
+  const cardBg = isDark ? "#19191b" : "#ffffff";
+  const raisedBg = isDark ? "#232325" : "#f4f4f5";
+  const textColor = isDark ? "#ededed" : "#171717";
+  const secondaryColor = isDark ? "#a1a1a6" : "#525252";
+  const mutedColor = isDark ? "#85858b" : "#737373";
+  const borderColor = isDark
+    ? "rgba(237, 237, 237, 0.08)"
+    : "rgba(23, 23, 23, 0.08)";
+  const accentText = isDark ? "#ff6719" : "#c2410c";
+  const followBtnBg = isDark ? "#ededed" : "#171717";
+  const followBtnText = isDark ? "#141415" : "#ffffff";
+  const hasPhotoBanner = Boolean(!isOfficialAccount && currentMember.banner);
 
   const livePostMap = useMemo(() => {
     const map = new Map<string, CommunityPost>();
@@ -346,24 +385,9 @@ export default function MemberProfileScreen() {
     try {
       Haptics.selectionAsync().catch(() => {});
       await Share.share({
-        message: `Connect with ${currentMember.fullName} (${currentMember.handle}) from 4 Kilo Christian Students Fellowship!`,
+        message: `Connect with ${currentMember.fullName} (${currentMember.handle}) on 4 Kilo Christian Students Fellowship`,
       });
     } catch {}
-  };
-
-  const handleTelegramMessage = () => {
-    Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-    if (currentMember.telegramUsername) {
-      const url = `https://t.me/${currentMember.telegramUsername.replace(/^@/, "")}`;
-      Linking.canOpenURL(url)
-        .then((supported) => {
-          if (supported) Linking.openURL(url);
-          else Alert.alert("Telegram Handle", `@${currentMember.telegramUsername}`);
-        })
-        .catch(() => Alert.alert("Telegram Handle", `@${currentMember.telegramUsername}`));
-    } else {
-      Alert.alert("Contact", `Send a direct prayer request or fellowship message to ${currentMember.fullName}`);
-    }
   };
 
   const renderProfilePostRow = useCallback(
@@ -486,6 +510,14 @@ export default function MemberProfileScreen() {
   );
 
   const renderPostsTab = useCallback(() => {
+    if (isLoadingPosts && authorPosts.length === 0) {
+      return (
+        <View style={{ paddingTop: 12 }}>
+          <ProfileSkeleton variant="posts" isDark={isDark} />
+        </View>
+      );
+    }
+
     if (authorPosts.length === 0) {
       return (
         <View style={styles.emptyWrap}>
@@ -499,7 +531,7 @@ export default function MemberProfileScreen() {
     }
 
     return <View>{authorPosts.map(renderProfilePostRow)}</View>;
-  }, [authorPosts, currentMember.fullName, textColor, mutedColor, renderProfilePostRow]);
+  }, [isLoadingPosts, isDark, authorPosts, currentMember.fullName, textColor, mutedColor, renderProfilePostRow]);
 
   const renderMediaTab = useCallback(() => {
     if (mediaPosts.length === 0) {
@@ -562,13 +594,15 @@ export default function MemberProfileScreen() {
               ]}
             >
               <View style={styles.ministryHeaderRow}>
-                <View
-                  style={[
-                    styles.ministryIconWrap,
-                    { backgroundColor: "rgba(255, 103, 25, 0.12)" },
-                  ]}
-                >
-                  <Ionicons name="flame" size={20} color={PRIMARY} />
+                <View style={styles.ministryIconWrap}>
+                  <View
+                    style={[
+                      styles.ministryIconInner,
+                      { backgroundColor: raisedBg, borderColor },
+                    ]}
+                  >
+                    <Ionicons name="people-outline" size={18} color={secondaryColor} />
+                  </View>
                 </View>
                 <View style={{ flex: 1 }}>
                   <Text style={[styles.ministryTitle, { color: textColor }]}>
@@ -584,7 +618,7 @@ export default function MemberProfileScreen() {
                 <Text
                   style={[
                     styles.ministryDesc,
-                    { color: PRIMARY, fontWeight: "600", marginBottom: 6 },
+                    { color: accentText, fontWeight: "500", marginBottom: 8 },
                   ]}
                 >
                   {m.badge}
@@ -597,10 +631,10 @@ export default function MemberProfileScreen() {
                   <View key={idx} style={styles.scheduleRow}>
                     <Ionicons
                       name="calendar-outline"
-                      size={14}
-                      color={PRIMARY}
+                      size={16}
+                      color={mutedColor}
                     />
-                    <Text style={[styles.scheduleText, { color: textColor }]}>
+                    <Text style={[styles.scheduleText, { color: secondaryColor }]}>
                       {s.day} · {s.time} ({s.location})
                     </Text>
                   </View>
@@ -611,11 +645,11 @@ export default function MemberProfileScreen() {
                 m.upcomingEvents.map((ev: any) => (
                   <View key={ev.id} style={styles.scheduleRow}>
                     <Ionicons
-                      name="sparkles-outline"
-                      size={14}
-                      color={PRIMARY}
+                      name="calendar-outline"
+                      size={16}
+                      color={mutedColor}
                     />
-                    <Text style={[styles.scheduleText, { color: textColor }]}>
+                    <Text style={[styles.scheduleText, { color: secondaryColor }]}>
                       {ev.title} · {ev.date} ({ev.location})
                     </Text>
                   </View>
@@ -631,15 +665,26 @@ export default function MemberProfileScreen() {
         {/* Fellowship Team Card */}
         <View style={[styles.ministryCard, { backgroundColor: cardBg, borderColor }]}>
           <View style={styles.ministryHeaderRow}>
-            <View style={[styles.ministryIconWrap, { backgroundColor: "rgba(255, 103, 25, 0.12)" }]}>
-              <Ionicons name="flame" size={20} color={PRIMARY} />
+            <View style={styles.ministryIconWrap}>
+              <View
+                style={[
+                  styles.ministryIconInner,
+                  { backgroundColor: raisedBg, borderColor },
+                ]}
+              >
+                <Ionicons name="people-outline" size={18} color={secondaryColor} />
+              </View>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.ministryTitle, { color: textColor }]}>{currentMember.team}</Text>
-              <Text style={[styles.ministrySub, { color: mutedColor }]}>Active Fellowship Ministry</Text>
+              <Text style={[styles.ministryTitle, { color: textColor }]}>
+                {currentMember.team || "Fellowship Ministry"}
+              </Text>
+              <Text style={[styles.ministrySub, { color: mutedColor }]}>
+                Active Fellowship Ministry
+              </Text>
             </View>
           </View>
-          <Text style={[styles.ministryDesc, { color: textColor }]}>
+          <Text style={[styles.ministryDesc, { color: secondaryColor }]}>
             Serving Christ faithfully at Addis Ababa University, ministering to university peers, participating in prayer meetings, and uplifting the body of believers.
           </Text>
         </View>
@@ -647,12 +692,23 @@ export default function MemberProfileScreen() {
         {/* Schedule Card */}
         <View style={[styles.ministryCard, { backgroundColor: cardBg, borderColor }]}>
           <View style={styles.ministryHeaderRow}>
-            <View style={[styles.ministryIconWrap, { backgroundColor: isDark ? "#27272a" : "#e2e8f0" }]}>
-              <Ionicons name="time-outline" size={20} color={textColor} />
+            <View style={styles.ministryIconWrap}>
+              <View
+                style={[
+                  styles.ministryIconInner,
+                  { backgroundColor: raisedBg, borderColor },
+                ]}
+              >
+                <Ionicons name="time-outline" size={18} color={secondaryColor} />
+              </View>
             </View>
             <View style={{ flex: 1 }}>
-              <Text style={[styles.ministryTitle, { color: textColor }]}>Weekly Fellowship Schedule</Text>
-              <Text style={[styles.ministrySub, { color: mutedColor }]}>Campus Gathering Points</Text>
+              <Text style={[styles.ministryTitle, { color: textColor }]}>
+                Weekly Fellowship Schedule
+              </Text>
+              <Text style={[styles.ministrySub, { color: mutedColor }]}>
+                Campus Gathering Points
+              </Text>
             </View>
           </View>
           {programs.length > 0 ? (
@@ -664,10 +720,10 @@ export default function MemberProfileScreen() {
                       ? "musical-notes-outline"
                       : "calendar-outline"
                   }
-                  size={14}
-                  color={PRIMARY}
+                  size={16}
+                  color={mutedColor}
                 />
-                <Text style={[styles.scheduleText, { color: textColor }]}>
+                <Text style={[styles.scheduleText, { color: secondaryColor }]}>
                   {prog.title} · {prog.day} {prog.time ? `${prog.time}` : ""} {prog.location ? `(${prog.location})` : ""}
                 </Text>
               </View>
@@ -680,9 +736,17 @@ export default function MemberProfileScreen() {
         </View>
       </View>
     );
-  }, [ministries, cardBg, borderColor, currentMember.team, textColor, mutedColor, isDark, programs]);
+  }, [ministries, cardBg, raisedBg, borderColor, accentText, currentMember.team, textColor, secondaryColor, mutedColor, programs]);
 
   const renderLikesTab = useCallback(() => {
+    if (isLoadingLikes && likedPosts.length === 0) {
+      return (
+        <View style={{ paddingTop: 12 }}>
+          <ProfileSkeleton variant="posts" isDark={isDark} />
+        </View>
+      );
+    }
+
     if (likedPosts.length === 0) {
       return (
         <View style={styles.emptyWrap}>
@@ -696,7 +760,7 @@ export default function MemberProfileScreen() {
     }
 
     return <View>{likedPosts.map(renderProfilePostRow)}</View>;
-  }, [likedPosts, textColor, mutedColor, renderProfilePostRow]);
+  }, [isLoadingLikes, isDark, likedPosts, textColor, mutedColor, renderProfilePostRow]);
 
   const renderScene = useCallback(
     ({ route }: { route: { key: string } }) => {
@@ -722,8 +786,11 @@ export default function MemberProfileScreen() {
         {...props}
         indicatorStyle={{
           backgroundColor: PRIMARY,
-          height: 3,
-          borderRadius: 1.5,
+          height: 2,
+          borderRadius: 1,
+        }}
+        tabStyle={{
+          paddingHorizontal: 2,
         }}
         style={{
           backgroundColor: bg,
@@ -734,11 +801,21 @@ export default function MemberProfileScreen() {
         }}
         activeColor={textColor}
         inactiveColor={mutedColor}
-        labelStyle={{
-          fontSize: 14,
-          fontWeight: "700",
-          textTransform: "capitalize",
-        }}
+        renderLabel={({ route, color }: { route: { title: string }; color: string }) => (
+          <Text
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.85}
+            style={{
+              color,
+              fontSize: 12.5,
+              fontWeight: "500",
+              textAlign: "center",
+            }}
+          >
+            {route.title}
+          </Text>
+        )}
         pressColor={isDark ? "rgba(255,255,255,0.06)" : "rgba(0,0,0,0.04)"}
       />
     ),
@@ -747,7 +824,19 @@ export default function MemberProfileScreen() {
 
   return (
     <View style={[styles.screen, { backgroundColor: bg }]}>
-      <StatusBar style={isDark ? "light" : isScrolled ? "dark" : "light"} />
+      <StatusBar
+        style={
+          isScrolled
+            ? isDark
+              ? "light"
+              : "dark"
+            : isOfficialAccount
+            ? "light"
+            : !hasPhotoBanner && !isDark
+            ? "dark"
+            : "light"
+        }
+      />
 
       <Animated.ScrollView
         showsVerticalScrollIndicator={false}
@@ -758,72 +847,159 @@ export default function MemberProfileScreen() {
         )}
         scrollEventThrottle={16}
       >
-        {/* Cover Hero Banner with Scrim Gradient */}
-        <View style={styles.bannerWrap}>
-          <ExpoImage
-            source={
-              typeof currentMember.banner === "string"
-                ? { uri: currentMember.banner }
-                : currentMember.banner
-            }
-            style={styles.bannerImage}
-            contentFit="cover"
-          />
-          <View style={styles.bannerOverlay} />
-
-          {/* Floating Navigation Controls over Banner (Back + Share) */}
-          <View style={[styles.navButtonsRow, { top: Math.max(insets.top, 14) }]}>
-            <NativeBackButton variant="glass" size={40} />
-
-            <View style={styles.topNavRightGroup}>
-              <Pressable
-                onPress={handleShareProfile}
-                hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
-                android_ripple={{
-                  color: "rgba(255, 255, 255, 0.3)",
-                  borderless: true,
-                  radius: 20,
-                }}
-                style={({ pressed }) => [
-                  styles.floatingNavBtn,
-                  pressed && Platform.OS === "ios" && { opacity: 0.8 },
-                ]}
-                accessibilityLabel="Share Profile"
-              >
-                <Ionicons name="share-social-outline" size={20} color="#ffffff" />
-              </Pressable>
-            </View>
-          </View>
-        </View>
-
-        {/* Profile Avatar & Inline Action Pill Controls */}
-        <View style={styles.profileActionRow}>
-          {/* Story Ring Avatar (Instagram-style tap/long-press circular preview via AvatarPreviewHost) */}
+        {/* Hero Banner */}
+        {isOfficialAccount ? (
           <View
             style={[
-              styles.avatarStoryRing,
-              { borderColor: PRIMARY },
+              styles.officialBannerWrap,
+              {
+                paddingTop: Math.max(insets.top, 12) + 44,
+                paddingBottom: 48,
+              },
             ]}
           >
-            <View style={[styles.avatarInnerRing, { borderColor: bg }]}>
-              <LongPressAvatar
-                size={72}
-                uri={typeof currentMember.avatar === "string" ? currentMember.avatar : undefined}
-                name={currentMember.fullName}
-              >
-                {typeof currentMember.avatar !== "string" && currentMember.avatar ? (
-                  <ExpoImage
-                    source={currentMember.avatar}
-                    style={{ width: 72, height: 72, borderRadius: 36 }}
-                    contentFit="cover"
-                  />
-                ) : null}
-              </LongPressAvatar>
-              <View style={[styles.onlineDot, { borderColor: bg }]} pointerEvents="none" />
+            <View style={styles.officialBannerBody}>
+              <Text style={styles.officialVerseText}>
+                {OFFICIAL_BANNER_VERSE}
+              </Text>
+              <Text style={styles.officialVerseRef}>
+                {OFFICIAL_BANNER_REFERENCE}
+              </Text>
+            </View>
+
+            {/* Top Nav Controls (Light icons over Primary banner) */}
+            <View style={[styles.navButtonsRow, { top: Math.max(insets.top, 12) }]}>
+              <NativeBackButton variant="glass" size={40} />
+              <View style={styles.topNavRightGroup}>
+                <Pressable
+                  onPress={handleShareProfile}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  android_ripple={{
+                    color: "rgba(255, 255, 255, 0.3)",
+                    borderless: true,
+                    radius: 20,
+                  }}
+                  style={({ pressed }) => [
+                    styles.floatingNavBtn,
+                    pressed && Platform.OS === "ios" && { opacity: 0.78 },
+                  ]}
+                  accessibilityLabel="Share Profile"
+                >
+                  <Ionicons name="share-social-outline" size={18} color="#ffffff" />
+                </Pressable>
+              </View>
             </View>
           </View>
+        ) : (
+          <View
+            style={[
+              styles.bannerWrap,
+              {
+                height: Math.max(insets.top, 12) + 116,
+                backgroundColor: raisedBg,
+                borderBottomWidth: hasPhotoBanner ? 0 : StyleSheet.hairlineWidth,
+                borderBottomColor: borderColor,
+              },
+            ]}
+          >
+            {hasPhotoBanner && (
+              <>
+                <ExpoImage
+                  source={
+                    typeof currentMember.banner === "string"
+                      ? { uri: currentMember.banner }
+                      : currentMember.banner
+                  }
+                  style={styles.bannerImage}
+                  contentFit="cover"
+                />
+                <View style={styles.bannerOverlay} />
+              </>
+            )}
 
-          {/* Action Row: Own Profile -> Edit Profile | Other Member -> Message + Follow Pill */}
+            {/* Floating Navigation Controls over Banner (Back + Share) */}
+            <View style={[styles.navButtonsRow, { top: Math.max(insets.top, 12) }]}>
+              <NativeBackButton
+                variant={hasPhotoBanner ? "glass" : "light"}
+                size={40}
+              />
+
+              <View style={styles.topNavRightGroup}>
+                <Pressable
+                  onPress={handleShareProfile}
+                  hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
+                  android_ripple={{
+                    color: hasPhotoBanner
+                      ? "rgba(255, 255, 255, 0.3)"
+                      : isDark
+                      ? "rgba(255, 255, 255, 0.16)"
+                      : "rgba(0, 0, 0, 0.10)",
+                    borderless: true,
+                    radius: 20,
+                  }}
+                  style={({ pressed }) => [
+                    hasPhotoBanner
+                      ? styles.floatingNavBtn
+                      : [
+                          styles.scrolledNavBtn,
+                          { backgroundColor: cardBg, borderColor },
+                        ],
+                    pressed && Platform.OS === "ios" && { opacity: 0.78 },
+                  ]}
+                  accessibilityLabel="Share Profile"
+                >
+                  <Ionicons
+                    name="share-social-outline"
+                    size={18}
+                    color={hasPhotoBanner ? "#ffffff" : textColor}
+                  />
+                </Pressable>
+              </View>
+            </View>
+          </View>
+        )}
+
+        {/* Profile Avatar & Inline Action Controls */}
+        <View style={styles.profileActionRow}>
+          <View
+            style={[
+              styles.avatarCutoutFrame,
+              {
+                backgroundColor: bg,
+                borderColor: isOfficialAccount
+                  ? "rgba(23, 23, 23, 0.10)"
+                  : borderColor,
+              },
+            ]}
+          >
+            {isOfficialAccount ? (
+              <View style={styles.officialAvatarWhiteWell}>
+                <ExpoImage
+                  source={OFFICIAL_LOGO}
+                  style={styles.officialAvatarLogo}
+                  contentFit="contain"
+                />
+              </View>
+            ) : (
+              <View style={[styles.avatarInnerWell, { backgroundColor: raisedBg }]}>
+                <LongPressAvatar
+                  size={76}
+                  uri={typeof currentMember.avatar === "string" ? currentMember.avatar : undefined}
+                  name={currentMember.fullName}
+                >
+                  {typeof currentMember.avatar !== "string" && currentMember.avatar ? (
+                    <ExpoImage
+                      source={currentMember.avatar}
+                      style={{ width: 76, height: 76, borderRadius: 38 }}
+                      contentFit="cover"
+                    />
+                  ) : null}
+                </LongPressAvatar>
+              </View>
+            )}
+          </View>
+
+          {/* Action Row: Own Profile -> Edit Profile | Other -> Message + Follow */}
           <View style={styles.actionButtonsCol}>
             {isOwnProfile ? (
               <TouchableOpacity
@@ -848,156 +1024,107 @@ export default function MemberProfileScreen() {
               >
                 <Ionicons
                   name="create-outline"
-                  size={15}
-                  color={textColor}
-                  style={{ marginRight: 6 }}
+                  size={16}
+                  color={secondaryColor}
+                  style={{ marginRight: 8 }}
                 />
                 <Text style={[styles.followPillText, { color: textColor }]}>
                   Edit Profile
                 </Text>
               </TouchableOpacity>
             ) : (
-              <>
-                {/* Telegram Message */}
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={handleTelegramMessage}
-                  style={[styles.iconActionBtn, { borderColor, backgroundColor: cardBg }]}
-                  accessibilityLabel="Message on Telegram"
-                >
-                  <Ionicons name="paper-plane-outline" size={18} color={textColor} />
-                </TouchableOpacity>
-
-                {/* Follow Pill Button */}
-                <TouchableOpacity
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    if (Platform.OS !== "web") {
-                      try {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                      } catch {}
-                    }
-                    toggleFollowMember(currentMember.id, currentMember);
-                  }}
-                  style={[
-                    styles.followPillBtn,
-                    {
-                      backgroundColor: currentMember.isFollowing
-                        ? (isDark ? "#27272a" : "#f1f5f9")
-                        : PRIMARY,
-                      borderColor: currentMember.isFollowing ? borderColor : "transparent",
-                      borderWidth: currentMember.isFollowing ? 1 : 0,
-                    },
-                  ]}
-                  accessibilityLabel={currentMember.isFollowing ? "Unfollow" : "Follow"}
-                >
-                  <Ionicons
-                    name={currentMember.isFollowing ? "checkmark" : "person-add"}
-                    size={14}
-                    color={currentMember.isFollowing ? textColor : "#ffffff"}
-                    style={{ marginRight: 6 }}
-                  />
-                  <Text
-                    style={[
-                      styles.followPillText,
-                      { color: currentMember.isFollowing ? textColor : "#ffffff" },
-                    ]}
-                  >
-                    {currentMember.isFollowing ? "Following" : "Follow"}
-                  </Text>
-                </TouchableOpacity>
-              </>
-            )}
-          </View>
-        </View>
-
-        {/* Member Identity, Handles & Fellowship Badges */}
-        <View style={styles.memberInfoContainer}>
-          <View style={styles.nameVerifiedRow}>
-            <Text style={[styles.fullName, { color: textColor }]}>
-              {currentMember.fullName}
-            </Text>
-            <Ionicons
-              name="checkmark-circle"
-              size={18}
-              color={PRIMARY}
-              style={{ marginLeft: 5 }}
-            />
-          </View>
-
-          <Text style={[styles.handleText, { color: mutedColor }]}>
-            {currentMember.handle}
-          </Text>
-
-          {/* Fellowship Badges Row */}
-          <View style={styles.badgesWrap}>
-            {Boolean(currentMember.team) && (
-              <View style={[styles.infoBadge, { backgroundColor: isDark ? "rgba(255, 103, 25, 0.15)" : "#fff7ed", borderColor: PRIMARY }]}>
-                <Ionicons name="heart" size={12} color={PRIMARY} />
-                <Text style={[styles.infoBadgeText, { color: PRIMARY }]}>
-                  {currentMember.team}
-                </Text>
-              </View>
-            )}
-
-            {Boolean(currentMember.department || currentMember.academicYear) && (
-              <View style={[styles.infoBadge, { backgroundColor: cardBg, borderColor }]}>
-                <Ionicons name="school-outline" size={12} color={mutedColor} />
-                <Text style={[styles.infoBadgeText, { color: textColor }]}>
-                  {[currentMember.department, currentMember.academicYear].filter(Boolean).join(" · ")}
-                </Text>
-              </View>
-            )}
-
-            {/* Devotions Streak Badge */}
-            <View style={[styles.infoBadge, { backgroundColor: isDark ? "#2a1b12" : "#fff1eb", borderColor: "#f97316" }]}>
-              <Ionicons name="flame" size={13} color="#f97316" />
-              <Text style={[styles.infoBadgeText, { color: "#f97316", fontWeight: "700" }]}>
-                {currentMember.streakDays}d Streak
-              </Text>
-            </View>
-          </View>
-
-          {/* Bio / Heartfelt Campus Devotion */}
-          <Text style={[styles.bioText, { color: textColor }]}>
-            {currentMember.bio}
-          </Text>
-
-          {/* Metadata Info Row (X Best Practice: Location, Joined Date, Telegram Handle) */}
-          <View style={styles.metadataList}>
-            {currentMember.location && (
-              <View style={styles.metaRow}>
-                <Ionicons name="location-outline" size={14} color={mutedColor} />
-                <Text style={[styles.metaText, { color: mutedColor }]}>
-                  {currentMember.location}
-                </Text>
-              </View>
-            )}
-
-            {currentMember.joinedDate && (
-              <View style={styles.metaRow}>
-                <Ionicons name="calendar-outline" size={14} color={mutedColor} />
-                <Text style={[styles.metaText, { color: mutedColor }]}>
-                  Joined {currentMember.joinedDate}
-                </Text>
-              </View>
-            )}
-
-            {currentMember.telegramUsername && (
               <TouchableOpacity
                 activeOpacity={0.8}
-                onPress={handleTelegramMessage}
-                style={styles.metaRow}
+                onPress={() => {
+                  if (Platform.OS !== "web") {
+                    try {
+                      Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+                    } catch {}
+                  }
+                  toggleFollowMember(currentMember.id, currentMember);
+                }}
+                style={[
+                  styles.followPillBtn,
+                  {
+                    backgroundColor: currentMember.isFollowing
+                      ? raisedBg
+                      : followBtnBg,
+                    borderColor: currentMember.isFollowing ? borderColor : "transparent",
+                    borderWidth: currentMember.isFollowing ? 1 : 0,
+                  },
+                ]}
+                accessibilityLabel={currentMember.isFollowing ? "Unfollow" : "Follow"}
               >
-                <Ionicons name="paper-plane" size={13} color={PRIMARY} />
-                <Text style={[styles.metaText, { color: PRIMARY, fontWeight: "600" }]}>
-                  @{currentMember.telegramUsername}
+                <Ionicons
+                  name={currentMember.isFollowing ? "checkmark" : "person-add-outline"}
+                  size={16}
+                  color={currentMember.isFollowing ? textColor : followBtnText}
+                  style={{ marginRight: 6 }}
+                />
+                <Text
+                  style={[
+                    styles.followPillText,
+                    { color: currentMember.isFollowing ? textColor : followBtnText },
+                  ]}
+                >
+                  {currentMember.isFollowing ? "Following" : "Follow"}
                 </Text>
               </TouchableOpacity>
             )}
           </View>
+        </View>
 
-          {/* Stats Counters: Following, Followers, Reflections */}
+        {/* Member Identity, Handles & Badges */}
+        <View style={styles.memberInfoContainer}>
+          <View style={styles.nameVerifiedRow}>
+            <Text style={[styles.fullName, { color: textColor }]}>
+              {isOfficialAccount ? "Fellow" : currentMember.fullName}
+            </Text>
+            {(currentMember.isVerified || isOfficialAccount) && (
+              <Ionicons
+                name="checkmark-circle"
+                size={18}
+                color={PRIMARY}
+                style={{ marginLeft: 6 }}
+              />
+            )}
+          </View>
+
+          <Text style={[styles.handleText, { color: mutedColor }]}>
+            {isOfficialAccount ? "@fellow" : currentMember.handle}
+          </Text>
+
+          {/* Bio */}
+          {Boolean(currentMember.bio) && (
+            <Text style={[styles.bioText, { color: secondaryColor }]}>
+              {currentMember.bio}
+            </Text>
+          )}
+
+          {/* Metadata Rows */}
+          {(currentMember.location || currentMember.joinedDate) && (
+            <View style={styles.metadataList}>
+              {currentMember.location && (
+                <View style={styles.metaRow}>
+                  <Ionicons name="location-outline" size={16} color={mutedColor} />
+                  <Text style={[styles.metaText, { color: mutedColor }]}>
+                    {currentMember.location}
+                  </Text>
+                </View>
+              )}
+
+              {currentMember.joinedDate && (
+                <View style={styles.metaRow}>
+                  <Ionicons name="calendar-outline" size={16} color={mutedColor} />
+                  <Text style={[styles.metaText, { color: mutedColor }]}>
+                    Joined {currentMember.joinedDate}
+                  </Text>
+                </View>
+              )}
+            </View>
+          )}
+
+          {/* Stats Counters */}
           <View style={styles.statsRow}>
             <TouchableOpacity
               activeOpacity={0.75}
@@ -1051,11 +1178,11 @@ export default function MemberProfileScreen() {
             </View>
           </View>
 
-          {/* Social Proof: Mutual Fellowship Peers (from X Screenshot UX) */}
+          {/* Mutual Fellowship Peers */}
           {currentMember.mutualFollowers &&
             currentMember.mutualFollowers.count > 0 &&
             currentMember.mutualFollowers.names.length > 0 && (
-              <View style={[styles.mutualFollowersRow, { backgroundColor: isDark ? "rgba(255,255,255,0.04)" : "rgba(0,0,0,0.03)" }]}>
+              <View style={[styles.mutualFollowersRow, { backgroundColor: raisedBg, borderColor }]}>
                 <View style={styles.mutualAvatarsCluster}>
                   {currentMember.mutualFollowers.avatars.slice(0, 3).map((av, idx) => (
                     <ExpoImage
@@ -1071,13 +1198,13 @@ export default function MemberProfileScreen() {
                 </View>
                 <Text style={[styles.mutualFollowersText, { color: mutedColor }]} numberOfLines={1}>
                   Followed by{" "}
-                  <Text style={{ fontWeight: "700", color: textColor }}>
+                  <Text style={{ fontWeight: "500", color: textColor }}>
                     {currentMember.mutualFollowers.names.slice(0, 2).join(", ")}
                   </Text>
                   {currentMember.mutualFollowers.count > currentMember.mutualFollowers.names.slice(0, 2).length && (
                     <>
                       {" "}and{" "}
-                      <Text style={{ fontWeight: "700", color: textColor }}>
+                      <Text style={{ fontWeight: "500", color: textColor }}>
                         {currentMember.mutualFollowers.count - currentMember.mutualFollowers.names.slice(0, 2).length} other fellowship peers
                       </Text>
                     </>
@@ -1086,35 +1213,35 @@ export default function MemberProfileScreen() {
               </View>
             )}
 
-          {/* Instagram-Inspired Highlights Carousel (Ministry Stories with Real Photos) */}
-          <View style={styles.highlightsContainer}>
-            <ScrollView
-              horizontal
-              showsHorizontalScrollIndicator={false}
-              contentContainerStyle={styles.highlightsScroll}
-            >
-              {highlights.map((item) => (
-                <TouchableOpacity
-                  key={item.id}
-                  activeOpacity={0.8}
-                  onPress={() => {
-                    if (Platform.OS !== "web") {
-                      try {
-                        Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-                      } catch {}
-                    }
-                    setLightboxImage({
-                      uri: item.image,
-                      caption: `${item.title} — ${item.quote}`,
-                      author: currentMember.fullName,
-                    });
-                  }}
-                  style={styles.highlightItem}
-                  accessibilityRole="button"
-                  accessibilityLabel={item.title}
-                >
-                  <View style={[styles.highlightStoryRing, { borderColor: PRIMARY }]}>
-                    <View style={[styles.highlightInnerRing, { borderColor: bg }]}>
+          {/* Highlights Carousel (only rendered when items exist) */}
+          {highlights.length > 0 && (
+            <View style={styles.highlightsContainer}>
+              <ScrollView
+                horizontal
+                showsHorizontalScrollIndicator={false}
+                contentContainerStyle={styles.highlightsScroll}
+              >
+                {highlights.map((item) => (
+                  <TouchableOpacity
+                    key={item.id}
+                    activeOpacity={0.8}
+                    onPress={() => {
+                      if (Platform.OS !== "web") {
+                        try {
+                          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                        } catch {}
+                      }
+                      setLightboxImage({
+                        uri: item.image,
+                        caption: `${item.title} · ${item.quote}`,
+                        author: currentMember.fullName,
+                      });
+                    }}
+                    style={styles.highlightItem}
+                    accessibilityRole="button"
+                    accessibilityLabel={item.title}
+                  >
+                    <View style={[styles.highlightRing, { borderColor }]}>
                       <ExpoImage
                         source={{ uri: item.image }}
                         style={styles.highlightImage}
@@ -1123,17 +1250,17 @@ export default function MemberProfileScreen() {
                         cachePolicy="memory-disk"
                       />
                     </View>
-                  </View>
-                  <Text style={[styles.highlightLabel, { color: textColor }]} numberOfLines={1}>
-                    {item.title}
-                  </Text>
-                </TouchableOpacity>
-              ))}
-            </ScrollView>
-          </View>
+                    <Text style={[styles.highlightLabel, { color: secondaryColor }]} numberOfLines={1}>
+                      {item.title}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          )}
         </View>
 
-        {/* Swipeable Native Pager Tabs: Reflections, Media, Ministry, Likes */}
+        {/* Tabs */}
         {ready ? (
           <TabView
             navigationState={{ index: tabIndex, routes: TAB_ROUTES }}
@@ -1152,7 +1279,7 @@ export default function MemberProfileScreen() {
         )}
       </Animated.ScrollView>
 
-      {/* Sticky Header Bar — Fades in smoothly when scrolled past banner */}
+      {/* Sticky Header Bar */}
       <Animated.View
         style={[
           styles.stickyHeaderBar,
@@ -1166,20 +1293,19 @@ export default function MemberProfileScreen() {
         pointerEvents={isScrolled ? "auto" : "none"}
       >
         <View style={styles.stickyHeaderRow}>
-          {/* Back Button */}
           <NativeBackButton size={40} />
 
-          {/* Centered Member Title */}
           <View style={styles.stickyHeaderCenter}>
             <Text style={[styles.stickyTitle, { color: textColor }]} numberOfLines={1}>
-              {currentMember.fullName}
+              {isOfficialAccount ? "Fellow" : currentMember.fullName}
             </Text>
             <Text style={[styles.stickySubtitle, { color: mutedColor }]} numberOfLines={1}>
-              {(currentMember as any).role || currentMember.team || currentMember.handle}
+              {isOfficialAccount
+                ? "@fellow"
+                : (currentMember as any).role || currentMember.team || currentMember.handle}
             </Text>
           </View>
 
-          {/* Share Button (Right) */}
           <Pressable
             onPress={handleShareProfile}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
@@ -1191,14 +1317,14 @@ export default function MemberProfileScreen() {
             style={({ pressed }) => [
               styles.scrolledNavBtn,
               {
-                backgroundColor: isDark ? "rgba(255, 255, 255, 0.08)" : "rgba(0, 0, 0, 0.05)",
+                backgroundColor: raisedBg,
                 borderColor,
               },
-              pressed && Platform.OS === "ios" && { opacity: 0.8 },
+              pressed && Platform.OS === "ios" && { opacity: 0.78 },
             ]}
             accessibilityLabel="Share Profile"
           >
-            <Ionicons name="share-social-outline" size={20} color={textColor} />
+            <Ionicons name="share-social-outline" size={18} color={textColor} />
           </Pressable>
         </View>
       </Animated.View>
@@ -1219,9 +1345,34 @@ const styles = StyleSheet.create({
   screen: {
     flex: 1,
   },
+  officialBannerWrap: {
+    width: SCREEN_WIDTH,
+    backgroundColor: PRIMARY,
+    position: "relative",
+  },
+  officialBannerBody: {
+    paddingHorizontal: 24,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  officialVerseText: {
+    fontSize: 11.5,
+    lineHeight: 17,
+    fontWeight: "400",
+    color: "#ffffff",
+    textAlign: "center",
+  },
+  officialVerseRef: {
+    fontSize: 11,
+    lineHeight: 15,
+    fontWeight: "500",
+    color: "rgba(255, 255, 255, 0.88)",
+    textAlign: "center",
+    marginTop: 4,
+  },
   bannerWrap: {
     width: SCREEN_WIDTH,
-    height: 155,
+    height: 160,
     position: "relative",
   },
   bannerImage: {
@@ -1234,7 +1385,7 @@ const styles = StyleSheet.create({
     right: 0,
     top: 0,
     bottom: 0,
-    backgroundColor: "rgba(0, 0, 0, 0.28)",
+    backgroundColor: "rgba(0, 0, 0, 0.24)",
   },
   navButtonsRow: {
     position: "absolute",
@@ -1250,12 +1401,20 @@ const styles = StyleSheet.create({
     alignItems: "center",
   },
   floatingNavBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    backgroundColor: "rgba(0, 0, 0, 0.55)",
-    borderWidth: 1,
-    borderColor: "rgba(255, 255, 255, 0.2)",
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(0, 0, 0, 0.48)",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(255, 255, 255, 0.24)",
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  floatingNavBtnLight: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    backgroundColor: "rgba(23, 23, 23, 0.06)",
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1265,7 +1424,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     zIndex: 100,
-    elevation: 8,
+    elevation: 4,
     borderBottomWidth: StyleSheet.hairlineWidth,
   },
   stickyHeaderRow: {
@@ -1283,19 +1442,20 @@ const styles = StyleSheet.create({
   },
   stickyTitle: {
     fontSize: 15,
-    fontWeight: "700",
+    lineHeight: 20,
+    fontWeight: "600",
     textAlign: "center",
   },
   stickySubtitle: {
-    fontSize: 11,
-    fontWeight: "500",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "400",
     textAlign: "center",
-    marginTop: 1,
   },
   scrolledNavBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
+    width: 40,
+    height: 40,
+    borderRadius: 20,
     borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
@@ -1305,38 +1465,41 @@ const styles = StyleSheet.create({
     alignItems: "flex-end",
     justifyContent: "space-between",
     paddingHorizontal: 16,
-    marginTop: -44,
+    marginTop: -40,
   },
-  avatarStoryRing: {
-    width: 86,
-    height: 86,
-    borderRadius: 43,
-    borderWidth: 2.5,
-    padding: 2,
+  avatarCutoutFrame: {
+    width: 82,
+    height: 82,
+    borderRadius: 41,
+    borderWidth: 3,
+    padding: 0,
     alignItems: "center",
     justifyContent: "center",
-  },
-  avatarInnerRing: {
-    width: 78,
-    height: 78,
-    borderRadius: 39,
-    borderWidth: 3,
     overflow: "hidden",
-    position: "relative",
   },
-  profileAvatar: {
+  officialAvatarWhiteWell: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    backgroundColor: "#ffffff",
+    borderWidth: StyleSheet.hairlineWidth,
+    borderColor: "rgba(23, 23, 23, 0.10)",
+    padding: 8,
+    alignItems: "center",
+    justifyContent: "center",
+    overflow: "hidden",
+  },
+  officialAvatarLogo: {
     width: "100%",
     height: "100%",
   },
-  onlineDot: {
-    position: "absolute",
-    bottom: 2,
-    right: 2,
-    width: 14,
-    height: 14,
-    borderRadius: 7,
-    backgroundColor: "#22c55e",
-    borderWidth: 2,
+  avatarInnerWell: {
+    width: 76,
+    height: 76,
+    borderRadius: 38,
+    overflow: "hidden",
+    alignItems: "center",
+    justifyContent: "center",
   },
   actionButtonsCol: {
     flexDirection: "row",
@@ -1345,10 +1508,10 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   iconActionBtn: {
-    width: 38,
-    height: 38,
-    borderRadius: 19,
-    borderWidth: 1,
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
@@ -1356,107 +1519,120 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "center",
-    height: 38,
-    borderRadius: 19,
-    paddingHorizontal: 18,
+    height: 36,
+    borderRadius: 18,
+    paddingHorizontal: 16,
   },
   followPillText: {
     fontSize: 13,
-    fontWeight: "700",
+    lineHeight: 18,
+    fontWeight: "600",
   },
   memberInfoContainer: {
     paddingHorizontal: 16,
-    paddingTop: 10,
+    paddingTop: 12,
   },
   nameVerifiedRow: {
     flexDirection: "row",
     alignItems: "center",
   },
   fullName: {
-    fontSize: 22,
-    fontWeight: "800",
-    letterSpacing: -0.3,
+    fontSize: 20,
+    lineHeight: 28,
+    fontWeight: "600",
   },
   handleText: {
     fontSize: 14,
+    lineHeight: 20,
+    fontWeight: "400",
     marginTop: 2,
   },
   badgesWrap: {
     flexDirection: "row",
     flexWrap: "wrap",
-    gap: 6,
-    marginTop: 10,
+    gap: 8,
+    marginTop: 12,
   },
   infoBadge: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
-    paddingHorizontal: 9,
+    gap: 6,
+    paddingHorizontal: 10,
     paddingVertical: 4,
-    borderRadius: 12,
-    borderWidth: 1,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   infoBadgeText: {
     fontSize: 12,
-    fontWeight: "600",
+    lineHeight: 16,
+    fontWeight: "500",
   },
   bioText: {
     fontSize: 14,
     lineHeight: 20,
+    fontWeight: "400",
     marginTop: 12,
   },
   metadataList: {
     marginTop: 12,
-    gap: 6,
+    gap: 8,
   },
   metaRow: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 6,
+    gap: 8,
   },
   metaText: {
     fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "400",
   },
   statsRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 20,
-    marginTop: 14,
-    paddingVertical: 6,
+    marginTop: 12,
+    paddingVertical: 4,
   },
   statItem: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
   },
   statBold: {
     fontSize: 14,
-    fontWeight: "700",
+    lineHeight: 20,
+    fontWeight: "600",
+    fontVariant: ["tabular-nums"],
   },
   statLabel: {
     fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "400",
   },
   mutualFollowersRow: {
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 12,
     paddingVertical: 8,
-    borderRadius: 12,
+    borderRadius: 10,
+    borderWidth: StyleSheet.hairlineWidth,
     marginTop: 12,
-    gap: 10,
+    gap: 8,
   },
   mutualAvatarsCluster: {
     flexDirection: "row",
     alignItems: "center",
   },
   mutualMiniAvatar: {
-    width: 22,
-    height: 22,
-    borderRadius: 11,
+    width: 20,
+    height: 20,
+    borderRadius: 10,
     borderWidth: 1.5,
   },
   mutualFollowersText: {
     fontSize: 12,
+    lineHeight: 16,
     flex: 1,
   },
   highlightsContainer: {
@@ -1464,61 +1640,30 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   highlightsScroll: {
-    gap: 14,
-    paddingHorizontal: 16,
+    gap: 12,
     paddingVertical: 4,
   },
   highlightItem: {
     alignItems: "center",
-    width: 68,
-  },
-  highlightStoryRing: {
     width: 64,
-    height: 64,
-    borderRadius: 32,
-    borderWidth: 2,
-    padding: 2,
-    alignItems: "center",
-    justifyContent: "center",
-    marginBottom: 5,
   },
-  highlightInnerRing: {
+  highlightRing: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    borderWidth: 2,
+    borderWidth: StyleSheet.hairlineWidth,
     overflow: "hidden",
+    marginBottom: 4,
   },
   highlightImage: {
     width: "100%",
     height: "100%",
   },
   highlightLabel: {
-    fontSize: 11,
-    fontWeight: "600",
+    fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "400",
     textAlign: "center",
-  },
-  tabsRow: {
-    flexDirection: "row",
-    borderBottomWidth: StyleSheet.hairlineWidth,
-    height: 44,
-    marginTop: 10,
-  },
-  tabItem: {
-    flex: 1,
-    alignItems: "center",
-    justifyContent: "center",
-    position: "relative",
-  },
-  tabLabel: {
-    fontSize: 14,
-  },
-  tabUnderline: {
-    position: "absolute",
-    bottom: 0,
-    height: 3,
-    width: "48%",
-    borderRadius: 2,
   },
   postRow: {
     flexDirection: "row",
@@ -1526,12 +1671,6 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: StyleSheet.hairlineWidth,
     gap: 12,
-  },
-  feedAvatar: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
-    backgroundColor: "#e2e8f0",
   },
   postBody: {
     flex: 1,
@@ -1544,20 +1683,24 @@ const styles = StyleSheet.create({
   },
   postAuthorName: {
     fontSize: 14,
-    fontWeight: "700",
+    lineHeight: 20,
+    fontWeight: "600",
   },
   postTime: {
     fontSize: 13,
+    lineHeight: 18,
+    fontWeight: "400",
   },
   postContentText: {
     fontSize: 14,
     lineHeight: 20,
+    fontWeight: "400",
     marginBottom: 8,
   },
   postImageCard: {
     width: "100%",
     height: 160,
-    borderRadius: 14,
+    borderRadius: 12,
     overflow: "hidden",
     marginBottom: 8,
   },
@@ -1569,17 +1712,19 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     alignItems: "center",
     justifyContent: "space-between",
-    marginTop: 6,
-    paddingRight: 10,
+    marginTop: 4,
+    paddingRight: 12,
   },
   feedActionBtn: {
     flexDirection: "row",
     alignItems: "center",
-    gap: 5,
+    gap: 4,
     paddingVertical: 4,
   },
   feedActionCount: {
     fontSize: 12,
+    lineHeight: 16,
+    fontVariant: ["tabular-nums"],
   },
   emptyWrap: {
     alignItems: "center",
@@ -1589,13 +1734,14 @@ const styles = StyleSheet.create({
     gap: 8,
   },
   emptyTitle: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
   },
   emptySubtitle: {
     fontSize: 13,
-    textAlign: "center",
     lineHeight: 18,
+    textAlign: "center",
   },
   mediaGrid: {
     flexDirection: "row",
@@ -1605,7 +1751,7 @@ const styles = StyleSheet.create({
     gap: 6,
   },
   gridItem: {
-    borderRadius: 10,
+    borderRadius: 8,
     overflow: "hidden",
     position: "relative",
   },
@@ -1615,53 +1761,65 @@ const styles = StyleSheet.create({
   },
   gridOverlayBadge: {
     position: "absolute",
-    bottom: 5,
-    right: 5,
+    bottom: 6,
+    right: 6,
     backgroundColor: "rgba(0,0,0,0.6)",
     flexDirection: "row",
     alignItems: "center",
     paddingHorizontal: 6,
     paddingVertical: 2,
-    borderRadius: 8,
-    gap: 3,
+    borderRadius: 6,
+    gap: 4,
   },
   gridOverlayText: {
-    fontSize: 10,
+    fontSize: 11,
     color: "#ffffff",
-    fontWeight: "600",
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
   },
   ministryContainer: {
     padding: 16,
-    gap: 14,
+    gap: 12,
   },
   ministryCard: {
     padding: 16,
-    borderRadius: 16,
-    borderWidth: 1,
+    borderRadius: 12,
+    borderWidth: StyleSheet.hairlineWidth,
   },
   ministryHeaderRow: {
     flexDirection: "row",
     alignItems: "center",
     gap: 12,
-    marginBottom: 10,
+    marginBottom: 8,
   },
   ministryIconWrap: {
-    width: 40,
-    height: 40,
-    borderRadius: 20,
+    width: 36,
+    height: 36,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  ministryIconInner: {
+    width: 36,
+    height: 36,
+    borderRadius: 8,
+    borderWidth: StyleSheet.hairlineWidth,
     alignItems: "center",
     justifyContent: "center",
   },
   ministryTitle: {
-    fontSize: 16,
-    fontWeight: "700",
+    fontSize: 15,
+    lineHeight: 20,
+    fontWeight: "600",
   },
   ministrySub: {
     fontSize: 12,
+    lineHeight: 16,
+    fontWeight: "400",
   },
   ministryDesc: {
     fontSize: 13,
-    lineHeight: 19,
+    lineHeight: 18,
+    fontWeight: "400",
   },
   scheduleRow: {
     flexDirection: "row",
@@ -1671,124 +1829,7 @@ const styles = StyleSheet.create({
   },
   scheduleText: {
     fontSize: 13,
+    lineHeight: 18,
     flex: 1,
-  },
-  modalScreen: {
-    flex: 1,
-  },
-  modalHeader: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    paddingHorizontal: 16,
-    paddingVertical: 14,
-    borderBottomWidth: StyleSheet.hairlineWidth,
-  },
-  modalCancelBtn: {
-    paddingVertical: 4,
-    paddingHorizontal: 8,
-  },
-  modalCancelText: {
-    fontSize: 15,
-  },
-  modalTitle: {
-    fontSize: 17,
-    fontWeight: "700",
-  },
-  modalSaveBtn: {
-    paddingVertical: 6,
-    paddingHorizontal: 16,
-    borderRadius: 18,
-  },
-  modalSaveText: {
-    color: "#ffffff",
-    fontWeight: "700",
-    fontSize: 14,
-  },
-  modalScroll: {
-    padding: 16,
-  },
-  fieldLabel: {
-    fontSize: 13,
-    fontWeight: "700",
-    marginBottom: 6,
-  },
-  presetScroll: {
-    marginBottom: 6,
-  },
-  bannerPresetCard: {
-    width: 110,
-    height: 60,
-    borderRadius: 10,
-    marginRight: 10,
-    overflow: "hidden",
-    position: "relative",
-  },
-  bannerPresetImg: {
-    width: "100%",
-    height: "100%",
-  },
-  avatarPresetCircle: {
-    width: 52,
-    height: 52,
-    borderRadius: 26,
-    marginRight: 12,
-    overflow: "hidden",
-    position: "relative",
-  },
-  avatarPresetImg: {
-    width: "100%",
-    height: "100%",
-  },
-  presetCheckmarkBadge: {
-    position: "absolute",
-    bottom: 2,
-    right: 2,
-    backgroundColor: "#ffffff",
-    borderRadius: 10,
-  },
-  inputField: {
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    fontSize: 14,
-  },
-  inputWithPrefix: {
-    flexDirection: "row",
-    alignItems: "center",
-    height: 44,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-  },
-  inputFieldInner: {
-    flex: 1,
-    height: "100%",
-    marginLeft: 4,
-    fontSize: 14,
-  },
-  teamPillsScroll: {
-    flexDirection: "row",
-    marginBottom: 4,
-  },
-  teamPill: {
-    paddingHorizontal: 14,
-    paddingVertical: 8,
-    borderRadius: 20,
-    borderWidth: 1,
-    marginRight: 8,
-  },
-  teamPillText: {
-    fontSize: 12,
-  },
-  textAreaField: {
-    height: 80,
-    borderRadius: 12,
-    borderWidth: 1,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    textAlignVertical: "top",
   },
 });

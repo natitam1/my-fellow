@@ -14,7 +14,7 @@ import {
   UserMinistry,
   UserSummary,
 } from "@/types/social.types";
-import { Video, DEFAULT_VIDEOS } from "@/constants/videos";
+import { Video } from "@/constants/videos";
 
 /**
  * Helper to unwrap responses whether wrapped in ApiResponse ({ success, data })
@@ -76,7 +76,7 @@ export const CANONICAL_FALLBACK_ACTORS: Record<
     handle: "fellow",
     avatarUrl:
       "https://res.cloudinary.com/doi9bg69o/image/upload/v1794136664/fellowship-official/hrxszkmivxfwrhlpeany.png",
-    bio: "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF). Rooted & Built Up in Him. Col 2:7 ✝️",
+    bio: "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF). Rooted and built up in Christ.",
     isVerified: true,
     followerCount: 1240,
     followersCount: 1240,
@@ -334,44 +334,32 @@ export const socialApi = {
           type: data.type || (isOfficial ? "official" : "team"),
           displayName: isOfficial ? "Fellow" : data.displayName,
           handle: data.handle || clean,
-          avatarUrl: data.avatarUrl || (isOfficial ? CANONICAL_FALLBACK_ACTORS.fellow.avatarUrl : null),
-          bio: data.bio || (isOfficial ? CANONICAL_FALLBACK_ACTORS.fellow.bio : null),
-          isVerified: data.isVerified !== undefined ? Boolean(data.isVerified) : true,
+          avatarUrl: data.avatarUrl || null,
+          bio: data.bio || null,
+          isVerified: data.isVerified !== undefined ? Boolean(data.isVerified) : isOfficial,
           teamId: data.teamId,
-          followerCount: data.followerCount ?? data.followersCount ?? (isOfficial ? 1240 : 890),
-          followersCount: data.followersCount ?? data.followerCount ?? (isOfficial ? 1240 : 890),
-          followingCount: data.followingCount ?? (isOfficial ? 38 : 12),
-          postCount: data.postCount ?? data.postsCount ?? (isOfficial ? 56 : 0),
-          postsCount: data.postsCount ?? data.postCount ?? (isOfficial ? 56 : 0),
-          isFollowing:
-            data.isFollowing !== undefined
-              ? Boolean(data.isFollowing)
-              : isOfficial
-              ? true
-              : false,
+          followerCount: data.followerCount ?? data.followersCount ?? 0,
+          followersCount: data.followersCount ?? data.followerCount ?? 0,
+          followingCount: data.followingCount ?? 0,
+          postCount: data.postCount ?? data.postsCount ?? 0,
+          postsCount: data.postsCount ?? data.postCount ?? 0,
+          isFollowing: Boolean(data.isFollowing),
         };
       }
     } catch (err) {
-      console.warn(`[getActor] /v1/actors/${clean} request failed, falling back:`, err);
-    }
-
-    const fallback =
-      CANONICAL_FALLBACK_ACTORS[clean] ||
-      CANONICAL_FALLBACK_ACTORS[idOrHandle] ||
-      (clean.includes("fellow") ? CANONICAL_FALLBACK_ACTORS.fellow : undefined);
-
-    if (fallback) {
-      return fallback;
+      console.warn(`[getActor] /v1/actors/${clean} request failed:`, err);
     }
 
     return {
       id: idOrHandle,
-      type: "team",
-      displayName: idOrHandle,
+      type: clean === "fellow" ? "official" : "team",
+      displayName: clean === "fellow" ? "Fellow" : idOrHandle,
       handle: clean,
-      isVerified: true,
+      isVerified: clean === "fellow",
       followerCount: 0,
+      followersCount: 0,
       postCount: 0,
+      postsCount: 0,
       followingCount: 0,
       isFollowing: false,
     };
@@ -774,25 +762,19 @@ export const socialApi = {
       const res = await api.get("/v1/content/videos");
       const data = unwrap<any>(res);
       const items = Array.isArray(data) ? data : data?.videos || data?.items || [];
-      const normalized = items.map(normalizeContentVideo);
-      if (normalized.length === 0) return DEFAULT_VIDEOS;
-      const hasLivingHope = normalized.some((v: Video) => v.id === "living-hope" || v.title?.toLowerCase().includes("living hope"));
-      return hasLivingHope ? normalized : [DEFAULT_VIDEOS[0], ...normalized];
+      return items.map(normalizeContentVideo);
     } catch (err: any) {
       if (err?.response?.status === 404) {
         try {
           const fallback = await api.get("/content/videos");
           const data = unwrap<any>(fallback);
           const items = Array.isArray(data) ? data : data?.videos || data?.items || [];
-          const normalized = items.map(normalizeContentVideo);
-          if (normalized.length === 0) return DEFAULT_VIDEOS;
-          const hasLivingHope = normalized.some((v: Video) => v.id === "living-hope" || v.title?.toLowerCase().includes("living hope"));
-          return hasLivingHope ? normalized : [DEFAULT_VIDEOS[0], ...normalized];
+          return items.map(normalizeContentVideo);
         } catch {
-          return DEFAULT_VIDEOS;
+          return [];
         }
       }
-      return DEFAULT_VIDEOS;
+      return [];
     }
   },
 

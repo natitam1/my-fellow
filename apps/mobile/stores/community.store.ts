@@ -90,573 +90,11 @@ export interface CommunityPost {
   comments?: CommunityComment[];
 }
 
-export const DEFAULT_SUGGESTED_MEMBERS: SuggestedMember[] = [
-  {
-    id: "m1",
-    name: "Abenezer Bekele",
-    role: "Worship Leader",
-    department: "Software Eng. • 4th Yr",
-    mutualCount: 28,
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    id: "m2",
-    name: "Hiwot Tadesse",
-    role: "Prayer Coordinator",
-    department: "Biomedical Eng. • 3rd Yr",
-    mutualCount: 34,
-    avatar:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    id: "m3",
-    name: "Yohannes Hailu",
-    role: "Bible Study Lead",
-    department: "Electrical Eng. • 5th Yr",
-    mutualCount: 19,
-    avatar:
-      "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    id: "m4",
-    name: "Bethelhem Assefa",
-    role: "Freshman Mentor",
-    department: "Computer Eng. • 4th Yr",
-    mutualCount: 22,
-    avatar:
-      "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-  },
-  {
-    id: "m5",
-    name: "Natnael Tamiru",
-    role: "Media & Tech Lead",
-    department: "Information Systems • 5th Yr",
-    mutualCount: 42,
-    avatar:
-      "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-  },
-];
+export const DEFAULT_SUGGESTED_MEMBERS: SuggestedMember[] = [];
 
-export const INITIAL_MEMBERS: Record<string, MemberProfile> = {
-  fellow: {
-    id: "fellow",
-    fullName: "Fellow",
-    handle: "@fellow",
-    avatar: require("@/assets/images/app-icon.png"),
-    banner:
-      "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80",
-    team: "Official Fellowship",
-    department: "Campus Ministry Leadership",
-    academicYear: "AAU ECSF",
-    bio: "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF). Rooted & Built Up in Him. Col 2:7 ✝️",
-    streakDays: 142,
-    followersCount: 1240,
-    followingCount: 38,
-    postsCount: 56,
-    isFollowing: true,
-    isVerified: true,
-    isActor: true,
-    actorType: "official",
-    telegramUsername: "ECSF4KILO",
-  },
-  "@fellow": {
-    id: "fellow",
-    fullName: "Fellow",
-    handle: "@fellow",
-    avatar: require("@/assets/images/app-icon.png"),
-    banner:
-      "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80",
-    team: "Official Fellowship",
-    department: "Campus Ministry Leadership",
-    academicYear: "AAU ECSF",
-    bio: "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF). Rooted & Built Up in Him. Col 2:7 ✝️",
-    streakDays: 142,
-    followersCount: 1240,
-    followingCount: 38,
-    postsCount: 56,
-    isFollowing: true,
-    isVerified: true,
-    isActor: true,
-    actorType: "official",
-    telegramUsername: "ECSF4KILO",
-  },
-  worship: {
-    id: "worship",
-    fullName: "Worship Team",
-    handle: "@worship",
-    avatar:
-      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80",
-    team: "Worship Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Acoustic teams, praise, and leading fellowship worship.",
-    streakDays: 45,
-    followersCount: 890,
-    followingCount: 12,
-    postsCount: 34,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-    telegramUsername: "worship_4kilo",
-  },
-  "@worship": {
-    id: "worship",
-    fullName: "Worship Team",
-    handle: "@worship",
-    avatar:
-      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80",
-    team: "Worship Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Acoustic teams, praise, and leading fellowship worship.",
-    streakDays: 45,
-    followersCount: 890,
-    followingCount: 12,
-    postsCount: 34,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-    telegramUsername: "worship_4kilo",
-  },
-  biblestudy: {
-    id: "biblestudy",
-    fullName: "Bible Study Team",
-    handle: "@biblestudy",
-    avatar:
-      "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1200&q=80",
-    team: "Bible Study Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Deep scripture study, weekly cell groups & discipleship.",
-    streakDays: 52,
-    followersCount: 780,
-    followingCount: 12,
-    postsCount: 29,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-    telegramUsername: "biblestudy_4kilo",
-  },
-  "@biblestudy": {
-    id: "biblestudy",
-    fullName: "Bible Study Team",
-    handle: "@biblestudy",
-    avatar:
-      "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1200&q=80",
-    team: "Bible Study Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Deep scripture study, weekly cell groups & discipleship.",
-    streakDays: 52,
-    followersCount: 780,
-    followingCount: 12,
-    postsCount: 29,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-    telegramUsername: "biblestudy_4kilo",
-  },
-  evangelism: {
-    id: "evangelism",
-    fullName: "Evangelism Team",
-    handle: "@evangelism",
-    avatar:
-      "https://images.unsplash.com/photo-1519491050282-cf00c82424b4?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1519491050282-cf00c82424b4?auto=format&fit=crop&w=1200&q=80",
-    team: "Evangelism Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Sharing the Gospel across campus and university outreach.",
-    streakDays: 38,
-    followersCount: 650,
-    followingCount: 12,
-    postsCount: 22,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-  },
-  prayer: {
-    id: "prayer",
-    fullName: "Prayer Team",
-    handle: "@prayer",
-    avatar:
-      "https://images.unsplash.com/photo-1544717302-de2939b7ef71?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1544717302-de2939b7ef71?auto=format&fit=crop&w=1200&q=80",
-    team: "Prayer Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Intercession, morning prayers, and fellowship fasting nights.",
-    streakDays: 60,
-    followersCount: 720,
-    followingCount: 12,
-    postsCount: 31,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-  },
-  i4u: {
-    id: "i4u",
-    fullName: "I4U Team",
-    handle: "@i4u",
-    avatar:
-      "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1529156069898-49953e39b3ac?auto=format&fit=crop&w=1200&q=80",
-    team: "I4U Team",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Care, encouragement, mutual support, and student welfare.",
-    streakDays: 31,
-    followersCount: 540,
-    followingCount: 12,
-    postsCount: 18,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-  },
-  media: {
-    id: "media",
-    fullName: "Media & Literature",
-    handle: "@media",
-    avatar:
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=1200&q=80",
-    team: "Media & Literature",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Media, literature, publications, and fellowship media.",
-    streakDays: 40,
-    followersCount: 610,
-    followingCount: 12,
-    postsCount: 26,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-  },
-  freshman: {
-    id: "freshman",
-    fullName: "Freshman Ministry",
-    handle: "@freshman",
-    avatar:
-      "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80",
-    team: "Freshman Ministry",
-    department: "Fellowship Ministry Team",
-    academicYear: "AAU ECSF",
-    bio: "Welcoming and guiding new campus students in faith and life.",
-    streakDays: 45,
-    followersCount: 520,
-    followingCount: 12,
-    postsCount: 27,
-    isFollowing: false,
-    isVerified: true,
-    isActor: true,
-    actorType: "team",
-  },
-  "user-fellowship": {
-    id: "user-fellowship",
-    fullName: "Fellow",
-    handle: "@fellow",
-    avatar: require("@/assets/images/app-icon.png"),
-    banner:
-      "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80",
-    team: "Official Fellowship",
-    department: "Campus Ministry Leadership",
-    academicYear: "AAU ECSF",
-    bio: "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF). Rooted & Built Up in Him. Col 2:7 ✝️",
-    streakDays: 142,
-    followersCount: 1240,
-    followingCount: 38,
-    postsCount: 56,
-    isFollowing: true,
-    isVerified: true,
-    isActor: true,
-    actorType: "official",
-    telegramUsername: "ECSF4KILO",
-  },
-  "user-worship": {
-    id: "user-worship",
-    fullName: "Worship & Choir",
-    handle: "@4kilo_worship",
-    avatar:
-      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80",
-    team: "Worship Team",
-    department: "Acoustic & Vocal Ministry",
-    academicYear: "AAU 4 Kilo",
-    bio: "Lifting up holy hands across 4 Kilo campus halls. Rehearsals every Wednesday & Friday at 5:30 PM. 🎸🎹🙌",
-    streakDays: 45,
-    followersCount: 890,
-    followingCount: 64,
-    postsCount: 34,
-    isFollowing: false,
-    telegramUsername: "worship_4kilo",
-  },
-  "user-bethlehem": {
-    id: "user-bethlehem",
-    fullName: "Bethlehem Haile",
-    handle: "@bethlehem_h",
-    avatar:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1498243691581-b145c3f54a5a?auto=format&fit=crop&w=1200&q=80",
-    team: "I4U Ministry",
-    department: "Software Engineering",
-    academicYear: "4th Year",
-    bio: "Saved by grace alone. Passionate about algorithms, prayer walks around Sidist Kilo park, and campus discipleship. ✨",
-    streakDays: 28,
-    followersCount: 342,
-    followingCount: 198,
-    postsCount: 19,
-    isFollowing: false,
-    telegramUsername: "bethlehem_h",
-  },
-  "user-freshman": {
-    id: "user-freshman",
-    fullName: "Freshman Ministry",
-    handle: "@freshman_4k",
-    avatar:
-      "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1523240795612-9a054b0db644?auto=format&fit=crop&w=1200&q=80",
-    team: "Freshman Outreach",
-    department: "Orientation & Discipleship",
-    academicYear: "AAU ECSF",
-    bio: "Walking alongside newly joined university brothers and sisters! Mentorship, dorm fellowship, and prayer cells. 🌱",
-    streakDays: 62,
-    followersCount: 520,
-    followingCount: 110,
-    postsCount: 27,
-    isFollowing: true,
-    telegramUsername: "freshman_4kilo",
-  },
-  "user-samuel": {
-    id: "user-samuel",
-    fullName: "Samuel Kebede",
-    handle: "@samuelk_worship",
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1465847899084-d164df4dedc6?auto=format&fit=crop&w=1200&q=80",
-    team: "Worship Team",
-    department: "Electrical Engineering",
-    academicYear: "5th Year",
-    bio: "Lead guitarist with 4 Kilo Fellowship. Acoustic worship night is coming! Let all that has breath praise the Lord. 🎵",
-    streakDays: 34,
-    followersCount: 412,
-    followingCount: 156,
-    postsCount: 22,
-    isFollowing: false,
-    telegramUsername: "samuelk_worship",
-  },
-  m1: {
-    id: "m1",
-    fullName: "Abenezer Bekele",
-    handle: "@abenezer_worship",
-    avatar:
-      "https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80",
-    team: "Worship Team",
-    department: "Software Engineering",
-    academicYear: "4th Year",
-    bio: "Grace upon grace. Acoustic worship coordinator at 4 Kilo Campus Fellowship. Soli Deo Gloria. 🎸✝️",
-    streakDays: 32,
-    followersCount: 480,
-    followingCount: 210,
-    postsCount: 16,
-    isFollowing: false,
-    telegramUsername: "abenezer_worship",
-    location: "4 Kilo Fellowship Hall",
-    joinedDate: "September 2022",
-    mutualFollowers: {
-      names: ["Hiwot", "Bethelhem", "Natnael"],
-      count: 28,
-      avatars: [
-        "https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-1.2.1&auto=format&fit=crop&w=120&q=80",
-        "https://images.unsplash.com/photo-1524504388940-b1c1722653e1?ixlib=rb-1.2.1&auto=format&fit=crop&w=120&q=80",
-        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&auto=format&fit=crop&w=120&q=80",
-      ],
-    },
-  },
-  m2: {
-    id: "m2",
-    fullName: "Hiwot Tadesse",
-    handle: "@hiwot_prayer",
-    avatar:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?ixlib=rb-1.2.1&auto=format&fit=crop&w=400&q=80",
-    banner:
-      "https://images.unsplash.com/photo-1507692049790-de58290a4334?auto=format&fit=crop&w=1200&q=80",
-    team: "Prayer Ministry",
-    department: "Biomedical Engineering",
-    academicYear: "3rd Year",
-    bio: "Devoted to campus intercession and morning prayer tower watch. 'Pray without ceasing.' 1 Thess 5:17 🙏",
-    streakDays: 45,
-    followersCount: 395,
-    followingCount: 180,
-    postsCount: 12,
-    isFollowing: false,
-    telegramUsername: "hiwot_prayer",
-    location: "Sidist Kilo Prayer Tower",
-    joinedDate: "October 2023",
-    mutualFollowers: {
-      names: ["Abenezer", "Yohannes", "Natnael"],
-      count: 34,
-      avatars: [
-        "https://images.unsplash.com/photo-1534528741775-53994a69daeb?ixlib=rb-1.2.1&auto=format&fit=crop&w=120&q=80",
-        "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?ixlib=rb-1.2.1&auto=format&fit=crop&w=120&q=80",
-        "https://images.unsplash.com/photo-1500648767791-00dcc994a43e?ixlib=rb-1.2.1&auto=format&fit=crop&w=120&q=80",
-      ],
-    },
-  },
-};
+export const INITIAL_MEMBERS: Record<string, MemberProfile> = {};
 
-export const INITIAL_FELLOWSHIP_POSTS: CommunityPost[] = [
-  {
-    id: "post-1",
-    authorId: "user-fellowship",
-    authorName: "4 Kilo Fellowship",
-    authorHandle: "@4kilo_fellowship",
-    authorAvatar: require("@/assets/images/app-icon.png"),
-    authorTeam: "Executive Ministry",
-    isVerified: true,
-    timestamp: "2h ago",
-    content:
-      "Introducing the brand-new 4 Kilo Fellowship digital platform! ✨\n\nTrack your daily devotions streak, connect with fellowship ministry teams, listen to acoustic worship sessions, and stay deeply rooted in Christ across campus. 'Let us hold fast the confession of our hope without wavering.' #4KiloECSF #CampusMinistry",
-    image: require("@/assets/images/onboarding-connected.jpg"),
-    category: "all",
-    repliesCount: 3,
-    repostsCount: 84,
-    likesCount: 342,
-    isLiked: false,
-    isReposted: false,
-    isBookmarked: false,
-    comments: [
-      {
-        id: "c-1",
-        postId: "post-1",
-        authorId: "user-bethlehem",
-        authorName: "Bethlehem Haile",
-        authorHandle: "@bethlehem_h",
-        authorAvatar:
-          "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
-        timestamp: "1h ago",
-        content:
-          "Praise God! The streak tracker and prayer requests feature are going to bless so many students in our dorms! 🙏🔥",
-        likesCount: 14,
-        isLiked: true,
-      },
-      {
-        id: "c-2",
-        postId: "post-1",
-        authorId: "user-samuel",
-        authorName: "Samuel Kebede",
-        authorHandle: "@samuelk_worship",
-        authorAvatar:
-          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-        timestamp: "45m ago",
-        content:
-          "Amen! Acoustic session audios sound crystal clear. Huge blessing to our team!",
-        likesCount: 8,
-        isLiked: false,
-      },
-      {
-        id: "c-3",
-        postId: "post-1",
-        authorId: "user-freshman",
-        authorName: "Freshman Ministry",
-        authorHandle: "@freshman_4k",
-        authorAvatar:
-          "https://images.unsplash.com/photo-1522202176988-66273c2fd55f?auto=format&fit=crop&w=400&q=80",
-        timestamp: "20m ago",
-        content:
-          "Sharing this with all freshmen dorm group chats immediately! 🎉",
-        likesCount: 5,
-        isLiked: false,
-      },
-    ],
-  },
-  {
-    id: "post-2",
-    authorId: "user-worship",
-    authorName: "Worship & Choir",
-    authorHandle: "@4kilo_worship",
-    authorAvatar:
-      "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?auto=format&fit=crop&w=400&q=80",
-    authorTeam: "Worship Team",
-    isVerified: true,
-    timestamp: "4h ago",
-    content:
-      "“O come, let us sing unto the Lord: let us make a joyful noise to the rock of our salvation.” 🎶\n\nRehearsals for Friday Night Fellowship are officially ongoing at the campus hall. Come with expectant hearts to lift up Jesus together! Bring your roommates and dorm friends. #WorshipNight #AAUChristianFellowship",
-    image: require("@/assets/images/onboarding-community.jpg"),
-    category: "worship",
-    repliesCount: 2,
-    repostsCount: 52,
-    likesCount: 275,
-    isLiked: true,
-    isReposted: false,
-    isBookmarked: true,
-    comments: [
-      {
-        id: "c-4",
-        postId: "post-2",
-        authorId: "user-samuel",
-        authorName: "Samuel Kebede",
-        authorHandle: "@samuelk_worship",
-        authorAvatar:
-          "https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=400&q=80",
-        timestamp: "3h ago",
-        content:
-          "We have prepared new Amharic worship songs alongside contemporary pieces. See you all at 6:00 PM! 🎸",
-        likesCount: 12,
-        isLiked: true,
-      },
-    ],
-  },
-  {
-    id: "post-3",
-    authorId: "user-bethlehem",
-    authorName: "Bethlehem Haile",
-    authorHandle: "@bethlehem_h",
-    authorAvatar:
-      "https://images.unsplash.com/photo-1517841905240-472988babdf9?auto=format&fit=crop&w=400&q=80",
-    authorTeam: "I4U Ministry",
-    isVerified: false,
-    timestamp: "6h ago",
-    content:
-      "Late night study break reminder: 'Peace I leave with you; my peace I give you.' John 14:27. Midterm exams are approaching, but our God is steadfast and faithful! Praying over every engineering student preparing in the library tonight. 🙏📚",
-    category: "prayer",
-    repliesCount: 4,
-    repostsCount: 31,
-    likesCount: 189,
-    isLiked: false,
-    isReposted: true,
-    isBookmarked: false,
-    comments: [],
-  },
-];
+export const INITIAL_FELLOWSHIP_POSTS: CommunityPost[] = [];
 
 /**
  * Adapter from API Post to UI CommunityPost
@@ -703,7 +141,15 @@ export function apiPostToCommunityPost(p: ApiPost): CommunityPost {
         ? (p.author.username.startsWith("@") ? p.author.username : `@${p.author.username}`)
         : "@fellow";
 
-  const authorAvatar = actor?.avatarUrl || avatarUrl;
+  const isOfficialFeedAuthor =
+    actor?.type === "official" ||
+    actor?.handle?.toLowerCase() === "fellow" ||
+    p.author?.username?.toLowerCase() === "fellow" ||
+    p.author?.id === "user-fellowship";
+
+  const authorAvatar = isOfficialFeedAuthor
+    ? require("@/assets/images/logo-primary.png")
+    : actor?.avatarUrl || avatarUrl;
   const authorTeam =
     actor?.type === "official"
       ? "Official Fellowship"
@@ -766,12 +212,32 @@ export function apiProfileToMemberProfile(p: ProfileDetail): MemberProfile {
     })
     .filter((avatar): avatar is string => Boolean(avatar));
 
+  const isOfficialProfile = [
+    "fellow",
+    "4kilofellowship",
+    "4kilo_fellowship",
+    "user-fellowship",
+    "aau4kilofellowship",
+  ].includes((p.username || p.id || "").replace(/^@/, "").toLowerCase());
+
+  const resolvedAvatar = isOfficialProfile
+    ? require("@/assets/images/logo-primary.png")
+    : avatar;
+
+  const resolvedBanner = isOfficialProfile ? null : banner;
+
   return {
     id: p.id,
-    fullName: p.displayName || p.username || "Fellowship Member",
-    handle: p.username?.startsWith("@") ? p.username : `@${p.username || "member"}`,
-    avatar,
-    banner,
+    fullName: isOfficialProfile
+      ? "Fellow"
+      : p.displayName || p.username || "Fellowship Member",
+    handle: isOfficialProfile
+      ? "@fellow"
+      : p.username?.startsWith("@")
+      ? p.username
+      : `@${p.username || "member"}`,
+    avatar: resolvedAvatar,
+    banner: resolvedBanner,
     team: p.fellowshipRole || p.ministryBadge || "",
     department:
       p.academic?.department || p.department || "",
@@ -781,11 +247,13 @@ export function apiProfileToMemberProfile(p: ProfileDetail): MemberProfile {
         ? `${p.academic.studyYear} Year`
         : p.academicYear || ""),
     bio: p.bio || "",
-    streakDays: p.streak?.current ?? 0,
+    streakDays: isOfficialProfile ? 0 : (p.streak?.current ?? 0),
     followersCount: p.counts?.connects ?? 0,
     followingCount: p.counts?.following ?? 0,
     postsCount: p.counts?.reflections ?? 0,
     isFollowing: !!p.viewer?.following,
+    isActor: isOfficialProfile ? true : undefined,
+    actorType: isOfficialProfile ? "official" : undefined,
     telegramUsername:
       p.links?.find((l) => l.kind === "telegram")?.handle || p.username,
     location: p.location || undefined,
@@ -798,7 +266,7 @@ export function apiProfileToMemberProfile(p: ProfileDetail): MemberProfile {
             avatars: mutualAvatars,
           }
         : undefined,
-    isVerified: Boolean(p.isVerified),
+    isVerified: Boolean(p.isVerified || isOfficialProfile),
   };
 }
 
@@ -854,12 +322,12 @@ export function actorToMemberProfile(
   }
 
   const avatar = isOfficial
-    ? require("@/assets/images/app-icon.png")
+    ? require("@/assets/images/logo-primary.png")
     : actor.avatarUrl ||
       "https://images.unsplash.com/photo-1511671782779-c97d3d27a1d4?w=400&q=80";
 
   const banner = isOfficial
-    ? "https://images.unsplash.com/photo-1541829070764-84a7d30dd3f3?auto=format&fit=crop&w=1200&q=80"
+    ? null
     : actor.avatarUrl ||
       "https://images.unsplash.com/photo-1516450360452-9312f5e86fc7?auto=format&fit=crop&w=1200&q=80";
 
@@ -900,9 +368,9 @@ export function actorToMemberProfile(
     bio:
       actor.bio ||
       (isOfficial
-        ? "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF)..."
+        ? "Official account of 4 Kilo Christian Students Fellowship (AAU ECSF)."
         : `${displayName} of 4 Kilo Christian Students Fellowship.`),
-    streakDays: isOfficial ? 142 : 45,
+    streakDays: isOfficial ? 0 : 45,
     followersCount,
     followingCount,
     postsCount,
@@ -969,6 +437,7 @@ interface CommunityStore {
   addSearchHistory: (term: string) => void;
   removeSearchHistory: (term: string) => void;
   clearSearchHistory: () => void;
+  clearUserSessionData: () => void;
 
   // Real async API actions with optimistic updates & rollbacks
   fetchFeed: (
@@ -1075,6 +544,18 @@ export const useCommunityStore = create<CommunityStore>()(
         })),
 
       clearSearchHistory: () => set({ searchHistory: [] }),
+
+      clearUserSessionData: () =>
+        set({
+          posts: [],
+          forYouPosts: [],
+          followingPosts: [],
+          forYouCursor: null,
+          followingCursor: null,
+          members: {},
+          whoToFollow: [],
+          searchHistory: [],
+        }),
 
       fetchFeed: async (type = "foryou", refresh = false) => {
         const isForyou = type === "foryou";

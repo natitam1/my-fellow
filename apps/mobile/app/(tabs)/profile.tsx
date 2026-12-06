@@ -52,7 +52,7 @@ import Toast from "react-native-toast-message";
 
 const { width: SCREEN_WIDTH } = Dimensions.get("window");
 
-type ProfileTabKey = "posts" | "media" | "ministry" | "likes" | "account";
+type ProfileTabKey = "posts" | "media" | "ministry" | "likes";
 
 interface ProfileTabItem {
   key: ProfileTabKey;
@@ -65,8 +65,25 @@ const PROFILE_TABS: ProfileTabItem[] = [
   { key: "media", label: "Media", icon: "images-outline" },
   { key: "ministry", label: "Ministry", icon: "flame-outline" },
   { key: "likes", label: "Likes", icon: "heart-outline" },
-  { key: "account", label: "Account", icon: "person-circle-outline" },
 ];
+
+function formatRoleOrTeamBadge(raw?: string | null): string {
+  if (!raw) return "";
+  const cleaned = raw.trim();
+  const map: Record<string, string> = {
+    super_admin: "Fellowship Admin",
+    admin: "Admin",
+    leader: "Fellowship Leader",
+    team_leader: "Team Leader",
+    coordinator: "Coordinator",
+    member: "",
+  };
+  const key = cleaned.toLowerCase();
+  if (key in map) return map[key];
+  return cleaned
+    .replace(/_/g, " ")
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
 
 function formatJoinedDate(dateStr?: string | Date | null): string {
   if (!dateStr) return "";
@@ -121,6 +138,7 @@ export default function ProfileScreen() {
 
   const getCurrentUserRef = useRef(getCurrentUser);
   getCurrentUserRef.current = getCurrentUser;
+  const lastProfileSyncRef = useRef<number>(0);
 
   // Active Tab state
   const [activeTab, setActiveTab] = useState<ProfileTabKey>("posts");
@@ -278,11 +296,15 @@ export default function ProfileScreen() {
     }
   }, [authState.authenticated, loadPrograms, loadTeams]);
 
-  // Refresh profile data and streak whenever screen gains focus
+  // Refresh profile data and streak whenever screen gains focus (60s cooldown)
   useFocusEffect(
     useCallback(() => {
-      loadProfileData();
-      syncServerStreak().catch(() => {});
+      const now = Date.now();
+      if (now - lastProfileSyncRef.current > 60_000) {
+        lastProfileSyncRef.current = now;
+        loadProfileData();
+        syncServerStreak().catch(() => {});
+      }
       return () => {
         closeAvatarPreview();
       };
@@ -291,6 +313,7 @@ export default function ProfileScreen() {
 
   const handleRefresh = async () => {
     setRefreshing(true);
+    lastProfileSyncRef.current = Date.now();
     try {
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       await Promise.allSettled([
@@ -341,7 +364,7 @@ export default function ProfileScreen() {
           : ImagePicker.launchImageLibraryAsync;
 
       const result = await launchFn({
-        mediaTypes: ImagePicker.MediaTypeOptions.Images,
+        mediaTypes: ["images"],
         allowsEditing: true,
         aspect,
         quality: 0.85,
@@ -481,29 +504,27 @@ export default function ProfileScreen() {
       .charAt(0)
       .toUpperCase() || "?";
 
-  const teamName =
+  const rawTeamName =
     typeof user?.team === "string"
       ? user.team
       : (user?.team as any)?.name ||
         currentMember?.team ||
         "";
+  const teamName = formatRoleOrTeamBadge(rawTeamName);
 
-  const isAssignedTeam = Boolean(teamName && teamName !== "Fellowship Member" && teamName !== "member");
-
-  const isSyntheticProfileDetail =
-    profileDetail?.streak?.current === 142 &&
-    profileDetail?.counts?.connects === 1240 &&
-    profileDetail?.counts?.following === 38;
+  const isAssignedTeam = Boolean(
+    teamName && teamName !== "Fellowship Member" && teamName.toLowerCase() !== "member",
+  );
 
   const department =
     user?.department?.trim() ||
-    (!isSyntheticProfileDetail ? profileDetail?.academic?.department?.trim() : "") ||
+    profileDetail?.academic?.department?.trim() ||
     currentMember?.department?.trim() ||
     "";
 
   const academicYear =
     user?.yearOfStudy?.trim() ||
-    (!isSyntheticProfileDetail && profileDetail?.academic?.studyYear
+    (profileDetail?.academic?.studyYear
       ? String(profileDetail.academic.studyYear)
       : "") ||
     currentMember?.academicYear?.trim() ||
@@ -518,7 +539,7 @@ export default function ProfileScreen() {
   const rawUsername =
     user?.username ||
     socialProfile?.username ||
-    (!isSyntheticProfileDetail ? profileDetail?.username : "") ||
+    profileDetail?.username ||
     currentMember?.handle ||
     user?.telegramUserName ||
     "";
@@ -531,31 +552,30 @@ export default function ProfileScreen() {
 
   const connectsCount =
     socialProfile?.followersCount ??
-    (!isSyntheticProfileDetail ? profileDetail?.counts?.connects : undefined) ??
+    profileDetail?.counts?.connects ??
     currentMember?.followersCount ??
     0;
 
   const followingCount =
     socialProfile?.followingCount ??
-    (!isSyntheticProfileDetail ? profileDetail?.counts?.following : undefined) ??
+    profileDetail?.counts?.following ??
     currentMember?.followingCount ??
     0;
 
   const memberBio =
     socialProfile?.bio?.trim() ||
-    (!isSyntheticProfileDetail ? profileDetail?.bio?.trim() : "") ||
+    profileDetail?.bio?.trim() ||
     currentMember?.bio?.trim() ||
     (user as any)?.bio?.trim() ||
     "";
 
   const joinedDate = formatJoinedDate(
-    user?.createdAt ||
-      (!isSyntheticProfileDetail ? profileDetail?.joinedAt : null)
+    user?.createdAt || profileDetail?.joinedAt || null,
   );
 
   const location =
     socialProfile?.location?.trim() ||
-    (!isSyntheticProfileDetail ? profileDetail?.location?.trim() : "") ||
+    profileDetail?.location?.trim() ||
     currentMember?.location?.trim() ||
     (user as any)?.location?.trim() ||
     "";
@@ -569,7 +589,7 @@ export default function ProfileScreen() {
 
   const resolvedCoverFromSocial =
     extractMediaUrl(socialProfile?.cover) ||
-    (!isSyntheticProfileDetail ? extractMediaUrl(profileDetail?.cover) : null);
+    extractMediaUrl(profileDetail?.cover);
 
   const rawBannerCandidate =
     localBanner ||
@@ -1458,14 +1478,8 @@ export default function ProfileScreen() {
             <Switch
               value={isDark}
               onValueChange={handleThemeChange}
-              thumbColor={
-                Platform.OS === "android"
-                  ? isDark
-                    ? PRIMARY
-                    : "#f4f3f4"
-                  : undefined
-              }
-              trackColor={{ false: "#e4e4e7", true: `${PRIMARY}99` }}
+              thumbColor="#ffffff"
+              trackColor={{ false: "#e4e4e7", true: PRIMARY }}
             />
           </View>
 
@@ -1669,8 +1683,6 @@ export default function ProfileScreen() {
         return renderMinistryTab();
       case "likes":
         return renderLikesTab();
-      case "account":
-        return renderAccountTab();
       default:
         return null;
     }
@@ -2093,7 +2105,7 @@ export default function ProfileScreen() {
           </View>
         </View>
 
-        {/* Profile Tabs Sub-Navigation Bar */}
+        {/* Profile Tabs Sub-Navigation Bar (4 clean equal-width tabs, zero clipping) */}
         <View
           style={[
             styles.tabsBarWrap,
@@ -2101,59 +2113,57 @@ export default function ProfileScreen() {
               backgroundColor: cardBg,
               borderBottomColor: cardBorder,
               borderTopColor: cardBorder,
+              flexDirection: "row",
             },
           ]}
         >
-          <ScrollView
-            horizontal
-            showsHorizontalScrollIndicator={false}
-            contentContainerStyle={styles.tabsScroll}
-          >
-            {PROFILE_TABS.map((tab) => {
-              const isActive = activeTab === tab.key;
-              return (
-                <Pressable
-                  key={tab.key}
-                  onPress={() => {
-                    Haptics.selectionAsync().catch(() => {});
-                    setActiveTab(tab.key);
-                  }}
-                  style={[
-                    styles.tabButton,
-                    isActive && styles.tabButtonActive,
-                  ]}
-                >
-                  <View style={styles.tabContentRow}>
-                    <Ionicons
-                      name={tab.icon}
-                      size={16}
-                      color={isActive ? PRIMARY : textTertiary}
-                      style={{ marginRight: 6 }}
-                    />
-                    <Text
-                      style={[
-                        styles.tabLabelText,
-                        {
-                          color: isActive ? textPrimary : textTertiary,
-                          fontWeight: isActive ? "800" : "600",
-                        },
-                      ]}
-                    >
-                      {tab.label}
-                    </Text>
-                  </View>
-                  {isActive && (
-                    <View
-                      style={[
-                        styles.activeTabIndicator,
-                        { backgroundColor: PRIMARY },
-                      ]}
-                    />
-                  )}
-                </Pressable>
-              );
-            })}
-          </ScrollView>
+          {PROFILE_TABS.map((tab) => {
+            const isActive = activeTab === tab.key;
+            return (
+              <Pressable
+                key={tab.key}
+                onPress={() => {
+                  Haptics.selectionAsync().catch(() => {});
+                  setActiveTab(tab.key);
+                }}
+                style={[
+                  styles.tabButton,
+                  { flex: 1, paddingHorizontal: 4 },
+                  isActive && styles.tabButtonActive,
+                ]}
+              >
+                <View style={styles.tabContentRow}>
+                  <Ionicons
+                    name={tab.icon}
+                    size={15}
+                    color={isActive ? PRIMARY : textTertiary}
+                    style={{ marginRight: 4 }}
+                  />
+                  <Text
+                    numberOfLines={1}
+                    style={[
+                      styles.tabLabelText,
+                      {
+                        fontSize: 13,
+                        color: isActive ? textPrimary : textTertiary,
+                        fontWeight: isActive ? "800" : "600",
+                      },
+                    ]}
+                  >
+                    {tab.label}
+                  </Text>
+                </View>
+                {isActive && (
+                  <View
+                    style={[
+                      styles.activeTabIndicator,
+                      { backgroundColor: PRIMARY },
+                    ]}
+                  />
+                )}
+              </Pressable>
+            );
+          })}
         </View>
 
         {/* Tab Content Body */}

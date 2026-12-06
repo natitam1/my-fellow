@@ -26,6 +26,7 @@ export interface StreakState {
     activeDates?: string[];
     totalDevotionsCompleted?: number;
   }) => void;
+  resetStreak: () => void;
 }
 
 const getLocalDateString = (d = new Date()): string => {
@@ -203,6 +204,15 @@ export const useStreakStore = create<StreakState>()(
           // Keep offline state
         }
       },
+
+      resetStreak: () =>
+        set({
+          currentStreak: 1,
+          bestStreak: 1,
+          lastActiveDate: null,
+          activeDates: [],
+          totalDevotionsCompleted: 0,
+        }),
     }),
     {
       name: "fellowship-streak-storage",

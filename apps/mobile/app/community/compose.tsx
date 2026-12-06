@@ -3,6 +3,7 @@ import { AppBottomSheet } from "@/components/AppBottomSheet";
 import { NativeBackButton } from "@/components/ui/NativeBackButton";
 import { useAuth } from "@/context/AuthContext";
 import { useConfirmUnsavedChanges } from "@/hooks/useConfirmUnsavedChanges";
+import { useKeyboardSpacer } from "@/hooks/useKeyboardSpacer";
 import { useTheme } from "@/context/ThemeContext";
 import { useCommunityStore } from "@/stores/community.store";
 import { useUserStore } from "@/stores/user.store";
@@ -19,7 +20,6 @@ import {
   ActivityIndicator,
   Alert,
   Keyboard,
-  KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
@@ -28,8 +28,10 @@ import {
   TextInput,
   type TextInputInstance,
   ToastAndroid,
+  TouchableOpacity,
   View,
 } from "react-native";
+import Animated from "react-native-reanimated";
 import { SafeAreaView } from "react-native-safe-area-context";
 import Toast from "react-native-toast-message";
 
@@ -59,10 +61,11 @@ export default function ComposePostScreen() {
   const [hasPostedSuccessfully, setHasPostedSuccessfully] = useState(false);
   const hasPostedRef = useRef(false);
   const inputRef = useRef<TextInputInstance | null>(null);
+  const { onRootLayout, keyboardSpacerStyle } = useKeyboardSpacer();
 
-  const textColor = isDark ? "#ffffff" : "#0f172a";
-  const mutedColor = isDark ? "#94a3b8" : "#64748b";
-  const borderColor = isDark ? "#27272a" : "#f1f5f9";
+  const textColor = isDark ? "#f4f4f5" : "#18181b";
+  const mutedColor = isDark ? "#a1a1aa" : "#52525b";
+  const borderColor = isDark ? "#27272a" : "#e4e4e7";
   const bg = isDark ? "#09090b" : "#ffffff";
 
   const userAvatar =
@@ -273,7 +276,11 @@ export default function ComposePostScreen() {
   };
 
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: bg }]} edges={["top", "bottom"]}>
+    <SafeAreaView
+      onLayout={onRootLayout}
+      style={[styles.container, { backgroundColor: bg }]}
+      edges={["top"]}
+    >
       <StatusBar style={isDark ? "light" : "dark"} />
 
       {/* Top Bar with circular close button and action button */}
@@ -285,15 +292,12 @@ export default function ComposePostScreen() {
           accessibilityLabel="Close compose screen"
         />
 
-        <Pressable
+        <TouchableOpacity
+          activeOpacity={0.85}
           onPress={handlePost}
           disabled={!hasContent || submitting}
           accessibilityRole="button"
           accessibilityLabel="Publish post"
-          android_ripple={{
-            color: "rgba(255, 255, 255, 0.3)",
-            borderless: false,
-          }}
           style={[
             styles.postBtn,
             {
@@ -310,19 +314,15 @@ export default function ComposePostScreen() {
           ) : (
             <Text style={styles.postBtnText}>Post</Text>
           )}
-        </Pressable>
+        </TouchableOpacity>
       </View>
 
-      <KeyboardAvoidingView
-        behavior={Platform.OS === "ios" ? "padding" : "height"}
-        keyboardVerticalOffset={Platform.OS === "ios" ? 12 : 0}
-        style={styles.contentWrap}
-      >
+      <View style={styles.contentWrap}>
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="always"
-          keyboardDismissMode="none"
+          keyboardDismissMode="interactive"
           showsVerticalScrollIndicator={false}
         >
           {/* User Row + Actor Identity + Audience Picker */}
@@ -345,59 +345,55 @@ export default function ComposePostScreen() {
                   <Ionicons name="checkmark-circle" size={15} color={PRIMARY} style={styles.verifiedIcon} />
                 )}
                 {activeActor?.type === "official" && (
-                  <View style={[styles.typeBadge, { backgroundColor: isDark ? "rgba(255, 103, 25, 0.2)" : "#fff7ed", borderColor: PRIMARY }]}>
-                    <Text style={[styles.typeBadgeText, { color: PRIMARY }]}>OFFICIAL</Text>
+                  <View style={[styles.typeBadge, { backgroundColor: isDark ? "rgba(255, 103, 25, 0.18)" : "rgba(255, 103, 25, 0.1)" }]}>
+                    <Text style={[styles.typeBadgeText, { color: PRIMARY }]}>Official</Text>
                   </View>
                 )}
                 {activeActor?.type === "team" && (
-                  <View style={[styles.typeBadge, { backgroundColor: isDark ? "rgba(59, 130, 246, 0.2)" : "#eff6ff", borderColor: "#3b82f6" }]}>
-                    <Text style={[styles.typeBadgeText, { color: "#3b82f6" }]}>TEAM</Text>
+                  <View style={[styles.typeBadge, { backgroundColor: isDark ? "#27272a" : "#f4f4f5" }]}>
+                    <Text style={[styles.typeBadgeText, { color: mutedColor }]}>Team</Text>
                   </View>
                 )}
               </View>
 
               <View style={styles.pillRow}>
-                {/* Switch Actor Pill (Matching capsule styling) */}
-                <Pressable
+                {/* Switch Actor Pill */}
+                <TouchableOpacity
+                  activeOpacity={0.75}
                   onPress={() => {
                     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
                     setActorPickerVisible(true);
                   }}
                   accessibilityRole="button"
                   accessibilityLabel="Switch author identity"
-                  android_ripple={{
-                    color: isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)",
-                    borderless: false,
-                  }}
-                  style={({ pressed }) => [
+                  style={[
                     styles.capsulePill,
                     {
-                      borderColor: isDark ? "rgba(255, 255, 255, 0.14)" : "#e2e8f0",
-                      backgroundColor: isDark ? "rgba(255, 255, 255, 0.04)" : "#f8fafc",
-                      opacity: pressed ? (Platform.OS === "ios" ? 0.75 : 0.95) : 1,
+                      borderColor: borderColor,
+                      backgroundColor: isDark ? "#18181b" : "#f4f4f5",
                     },
                   ]}
                 >
-                  <Ionicons name="person-circle-outline" size={13} color={mutedColor} />
+                  <Ionicons name="person-circle-outline" size={14} color={mutedColor} />
                   <Text style={[styles.capsulePillText, { color: mutedColor }]} numberOfLines={1}>
                     Post as: {activeActor.id !== "me" ? activeActor.displayName : "Me"}
                   </Text>
-                  <Ionicons name="chevron-down" size={11} color={mutedColor} />
-                </Pressable>
+                  <Ionicons name="chevron-down" size={12} color={mutedColor} />
+                </TouchableOpacity>
 
-                {/* Audience Pill (Disabled, Static capsule) */}
+                {/* Audience Pill */}
                 <View
                   accessibilityRole="text"
                   accessibilityLabel="Audience: Everyone"
                   style={[
                     styles.capsulePill,
                     {
-                      borderColor: isDark ? "rgba(255, 255, 255, 0.14)" : "#e2e8f0",
-                      backgroundColor: isDark ? "rgba(255, 255, 255, 0.04)" : "#f8fafc",
+                      borderColor: borderColor,
+                      backgroundColor: isDark ? "#18181b" : "#f4f4f5",
                     },
                   ]}
                 >
-                  <Ionicons name="globe-outline" size={12} color={mutedColor} />
+                  <Ionicons name="globe-outline" size={13} color={mutedColor} />
                   <Text style={[styles.capsulePillText, { color: mutedColor }]}>
                     {currentAudienceObj.label}
                   </Text>
@@ -563,9 +559,9 @@ export default function ComposePostScreen() {
                 {
                   color:
                     charsLeft < 0
-                      ? "#ef4444"
+                      ? "#dc2626"
                       : charsLeft < 40
-                        ? "#f59e0b"
+                        ? "#d97706"
                         : mutedColor,
                 },
               ]}
@@ -574,7 +570,10 @@ export default function ComposePostScreen() {
             </Text>
           </View>
         </View>
-      </KeyboardAvoidingView>
+
+        {/* Smooth Reanimated keyboard spacer (matches auth screen keyboard handling) */}
+        <Animated.View style={keyboardSpacerStyle} />
+      </View>
 
       {/* Native Actor Selection Bottom Sheet */}
       <AppBottomSheet
@@ -603,29 +602,25 @@ export default function ComposePostScreen() {
             const isTeam = actor.type === "team";
 
             return (
-              <Pressable
+              <TouchableOpacity
                 key={actor.id}
+                activeOpacity={0.78}
                 onPress={() => {
                   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(() => {});
                   setSelectedActor(actor);
                   setActorPickerVisible(false);
                 }}
-                android_ripple={{
-                  color: isDark ? "rgba(255, 103, 25, 0.25)" : "rgba(255, 103, 25, 0.15)",
-                  borderless: false,
-                }}
-                style={({ pressed }) => [
+                style={[
                   styles.actorOption,
                   {
                     borderColor: isSelected ? PRIMARY : borderColor,
                     backgroundColor: isSelected
                       ? isDark
-                        ? "rgba(255, 103, 25, 0.15)"
+                        ? "rgba(255, 103, 25, 0.14)"
                         : "#fff7ed"
                       : isDark
-                        ? "#1f1f23"
-                        : "#f8fafc",
-                    opacity: pressed ? (Platform.OS === "ios" ? 0.75 : 0.95) : 1,
+                        ? "#18181b"
+                        : "#fafafa",
                   },
                 ]}
               >
@@ -639,7 +634,7 @@ export default function ComposePostScreen() {
                     <Text
                       style={[
                         styles.actorOptionName,
-                        { color: textColor, fontWeight: isSelected ? "700" : "600" },
+                        { color: textColor, fontWeight: isSelected ? "600" : "500" },
                       ]}
                       numberOfLines={1}
                     >
@@ -659,8 +654,8 @@ export default function ComposePostScreen() {
                           styles.actorPillBadge,
                           {
                             backgroundColor: isDark
-                              ? "rgba(255, 103, 25, 0.25)"
-                              : "#ffedd5",
+                              ? "rgba(255, 103, 25, 0.2)"
+                              : "rgba(255, 103, 25, 0.1)",
                           },
                         ]}
                       >
@@ -670,7 +665,7 @@ export default function ComposePostScreen() {
                             { color: PRIMARY },
                           ]}
                         >
-                          OFFICIAL
+                          Official
                         </Text>
                       </View>
                     )}
@@ -679,19 +674,17 @@ export default function ComposePostScreen() {
                         style={[
                           styles.actorPillBadge,
                           {
-                            backgroundColor: isDark
-                              ? "rgba(59, 130, 246, 0.25)"
-                              : "#dbeafe",
+                            backgroundColor: isDark ? "#27272a" : "#f4f4f5",
                           },
                         ]}
                       >
                         <Text
                           style={[
                             styles.actorPillBadgeText,
-                            { color: "#3b82f6" },
+                            { color: mutedColor },
                           ]}
                         >
-                          TEAM
+                          Team
                         </Text>
                       </View>
                     )}
@@ -704,7 +697,7 @@ export default function ComposePostScreen() {
                 {isSelected && (
                   <Ionicons name="checkmark-circle" size={22} color={PRIMARY} />
                 )}
-              </Pressable>
+              </TouchableOpacity>
             );
           })}
         </ScrollView>
@@ -790,15 +783,13 @@ const styles = StyleSheet.create({
   },
   typeBadge: {
     paddingHorizontal: 6,
-    paddingVertical: 1,
-    borderRadius: 6,
-    borderWidth: 1,
+    paddingVertical: 2,
+    borderRadius: 4,
     marginLeft: 4,
   },
   typeBadgeText: {
-    fontSize: 9,
-    fontWeight: "800",
-    letterSpacing: 0.5,
+    fontSize: 11,
+    fontWeight: "600",
   },
   pillRow: {
     flexDirection: "row",
@@ -920,7 +911,8 @@ const styles = StyleSheet.create({
   },
   charCounter: {
     fontSize: 13,
-    fontWeight: "600",
+    fontWeight: "500",
+    fontVariant: ["tabular-nums"],
   },
   sheetHeader: {
     paddingBottom: 12,
@@ -970,14 +962,14 @@ const styles = StyleSheet.create({
     fontSize: 15,
   },
   actorPillBadge: {
-    paddingHorizontal: 5,
-    paddingVertical: 1,
+    paddingHorizontal: 6,
+    paddingVertical: 2,
     borderRadius: 4,
     marginLeft: 4,
   },
   actorPillBadgeText: {
-    fontSize: 9,
-    fontWeight: "800",
+    fontSize: 11,
+    fontWeight: "600",
   },
   actorOptionHandle: {
     fontSize: 13,
